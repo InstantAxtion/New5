@@ -34,6 +34,7 @@ Fall heights (feet level of the lowest spawning floor -> landing):
 Repeaters / comparators are not used. Redstone (xp grinder only): lever -> redstone dust -> trapdoors, see there.
 """
 from hm import Design, design, AIR
+from designs.farms_animals import board, label, guide
 
 SB = "stone_bricks"
 CB = "cobblestone"
@@ -279,7 +280,9 @@ def base_room(d, X1, Z1, X2, Z2, top, door_x, floor="smooth_stone", windows=(), 
         d.flat(X1, Z1, X2, Z2, top + 1, slab=slab(WOOD["w"]))
 
 
-def approach(d, door_x, Z1, lines):
+def approach(d, door_x, Z1, signs, lines=None):
+    """Gravel path, controller, lantern posts and the entrance guide board on the base room front, LEFT of the
+    door (facing north it reads east -> west; the window panes behind it are walled up)."""
     for z in range(0, Z1):
         for x in (door_x - 1, door_x, door_x + 1):
             d.set(x, 1, z, "gravel")
@@ -287,7 +290,23 @@ def approach(d, door_x, Z1, lines):
     for x in (door_x - 2, door_x + 2):
         d.set(x, 2, Z1 - 1, fence())
         lantern(d, x, 3, Z1 - 1, hanging=False)
-    d.sign(door_x + 1, 3, Z1 - 1, "north", lines, WOOD["w"])
+    if lines:                                     # old single entrance sign (used by farms_remake)
+        d.sign(door_x + 1, 3, Z1 - 1, "north", list(lines), WOOD["w"])
+    if not signs:
+        return
+    x0 = door_x - 3
+    for x in range(x0 - len(signs) + 1, x0 + 1):
+        if "pane" in d.get(x, 3, Z1):
+            d.set(x, 3, Z1, CB)
+    board(d, x0, 3, Z1 - 1, "north", signs, WOOD["w"])
+
+
+def output_labels(d, shaft, output, afk=None):
+    """Signs on the glass over the output chests (row z = cz1 - 1), read from the room."""
+    cx1, cz1 = shaft[0], shaft[1]
+    label(d, cx1, 4, cz1 - 2, "north", output, WOOD["w"])
+    if afk:
+        label(d, cx1 + 1, 4, cz1 - 2, "north", afk, WOOD["w"])
 
 
 def yard(d, w, lamp_cells):
@@ -352,8 +371,8 @@ def collector(d, cx1, cz1, cx2, cz2, ytop, y_hop=3, landing="hopper"):
                 d.set(x, y, z, logb())
 
 
-def tower(d, w, shaft, y_shaft, y_platform, door_x=10, top=5, lines=(), windows=None, ytop_glass=5, with_piers=True,
-          landing="hopper"):
+def tower(d, w, shaft, y_shaft, y_platform, door_x=10, top=5, signs=(), windows=None, ytop_glass=5, with_piers=True,
+          landing="hopper", lines=None):
     """Ground part shared by the tower farms: base room around the glass landing, approach, yard, piers, shaft.
     shaft = (cx1, cz1, cx2, cz2) inner cells of the drop shaft below the platform."""
     BX1, BZ1, BX2, BZ2 = 4, 5, 15, 16
@@ -364,7 +383,7 @@ def tower(d, w, shaft, y_shaft, y_platform, door_x=10, top=5, lines=(), windows=
     cx1, cz1, cx2, cz2 = shaft
     collector(d, cx1, cz1, cx2, cz2, ytop_glass, landing=landing)
     column(d, cx1, cz1, cx2, cz2, ytop_glass + 1, y_platform - 1)
-    approach(d, door_x, BZ1, list(lines))
+    approach(d, door_x, BZ1, list(signs), lines)
     X1, Z1, X2, Z2 = outer(w)
     yard(d, w, [(2, 4), (X2 - 2, 4), (2, Z2 - 2), (X2 - 2, Z2 - 2), (2, 11), (X2 - 2, 11)])
     if with_piers:
@@ -403,7 +422,24 @@ def creeperfarm(pack, rel, L):
     shaft = (HX, HZ, HX + 1, HZ + 1)
     floors = (28, 32)
     tower(d, w, shaft, 3, floors[0],
-          lines=["Creeper Farm", "gunpowder", "Bring: nothing", "(works at night)"])
+          signs=[["CREEPER FARM", "Automatic", "Makes:", "gunpowder"],
+                 ["BRING: nothing", "Only creepers", "spawn on its", "dark floors"],
+                 ["SETUP: none.", "AFK in here:", "mobs spawn 24+", "blocks from you"],
+                 ["OUTPUT:", "Chests inside", "under the glass", "landing"]])
+    output_labels(d, shaft, ["OUTPUT:", "gunpowder", "(chests below)"], ["AFK HERE: stay", "in this room", "while it runs"])
+    guide(d, 6, 2, 6, "south", "Creeper Farm Guide", [
+        "CREEPER FARM\n\nMakes gunpowder, automatic, day and night. Nothing to bring: creepers spawn "
+        "on the dark floors at the top of the tower and fall to their death.",
+        "WHERE\nAny Overworld spot. It works faster when there are few other dark places around "
+        "(caves, unlit land) within 128 blocks: they share the mob limit. Light up the area or build "
+        "over water.",
+        "SETUP\nNone. Stay in this room (AFK): mobs only spawn 24-128 blocks from you, and the floors "
+        "are about 26 blocks above.\nCollect the gunpowder from the chests under the glass landing.",
+        "HOW IT WORKS\nThe floors are strips 1.8 blocks high: only creepers fit (no spiders, no "
+        "zombies). They walk into the water channels, which carry them to the hole in the middle; they "
+        "fall 25 blocks and die on the hoppers.",
+        "TIPS\n- Never light the spawning floors.\n- The builder places the water: check the channels "
+        "flow to the hole.\n- Keep the chunk loaded.\n- Don't stand on the roof: too close."])
     y = floors[0]
     for y0 in floors:
         y = water_floor(d, w, y0, "creeper")
@@ -434,7 +470,23 @@ def spiderfarm(pack, rel, L):
     floors = (25, 27, 29, 31)
     windows = [(5, 3, 5), (6, 3, 5), (13, 3, 5), (14, 3, 5), (4, 3, 12), (15, 3, 12), (7, 3, 16), (12, 3, 16)]
     tower(d, w, shaft, 3, floors[0], windows=windows,
-          lines=["Spider Farm", "string", "Bring: nothing", "(works at night)"])
+          signs=[["SPIDER FARM", "Automatic", "Makes: string,", "spider eyes"],
+                 ["BRING: nothing", "Only spiders", "fit on its 1-", "high floors"],
+                 ["SETUP: none.", "AFK in here:", "mobs spawn 24+", "blocks from you"],
+                 ["OUTPUT:", "Chests inside", "under the glass", "landing"]])
+    output_labels(d, shaft, ["OUTPUT: string", "spider eyes", "(chests below)"], ["AFK HERE: stay", "in this room", "while it runs"])
+    guide(d, 6, 2, 6, "south", "Spider Farm Guide", [
+        "SPIDER FARM\n\nMakes string and spider eyes, automatic, day and night. No spawner needed: "
+        "spiders spawn on the four dark floors at the top of the tower.",
+        "WHERE\nAny Overworld spot. Faster with few other dark places within 128 blocks (they share "
+        "the mob limit): light up caves and land around it.",
+        "SETUP\nNone. Stay in this room (AFK): mobs spawn only 24-128 blocks from you; the floors are "
+        "25+ blocks above.\nCollect the loot from the 4 chests under the glass landing.",
+        "HOW IT WORKS\nThe floors are 1 block high: only spiders fit. They walk into the water channels "
+        "and are carried to the hole. The shaft below is 4 wide so they can't climb: they fall 22 "
+        "blocks and die.",
+        "TIPS\n- Never light the spawning floors.\n- Signs hold the water back: don't break them.\n- "
+        "The builder places the water: check it flows.\n- Keep the chunk loaded."])
     y = floors[0]
     for y0 in floors:
         y = water_floor(d, w, y0, "spider")
@@ -476,7 +528,12 @@ def xpgrinder(pack, rel, L):
                (6, 9, BZ1), (7, 9, BZ1), (12, 9, BZ1), (13, 9, BZ1), (BX1, 9, 8), (BX1, 9, 12),
                (BX2, 9, 8), (BX2, 9, 12), (7, 9, BZ2), (12, 9, BZ2)]
     tower(d, w, shaft, 3, y0, top=10, windows=windows, ytop_glass=6,
-          lines=["XP Grinder", "lever ON: auto", "lever OFF: XP", "Bring: a sword"])
+          signs=[["XP GRINDER", "Mob farm + XP", "Makes: bones,", "flesh, XP..."],
+                 ["BRING: a sword", "(XP mode)", "Mobs spawn on", "the dark floor"],
+                 ["LEVER upstairs:", "ON = auto loot", "OFF = XP: you", "finish them"],
+                 ["OUTPUT:", "Chests inside", "under the glass", "landing"]])
+    output_labels(d, shaft, ["OUTPUT: bones,", "flesh, arrows..", "(chests below)"],
+                  ["UP: kill room", "(ladder at the", "back left)"])
     # upper storey floor (y=7) with a ladder hole, kill room y=8..10
     d.fill(BX1 + 1, 7, BZ1 + 1, BX2 - 1, 7, BZ2 - 1, "spruce_planks")
     for x in (BX1, BX2):
@@ -519,8 +576,23 @@ def xpgrinder(pack, rel, L):
     wire(HX + 2, HZ, 7, north="side", south="side")
     d.set(HX - 1, c, HZ - 2, SB)
     d.set(HX - 1, c + 1, HZ - 2, "lever[face=floor,facing=north,powered=true]")
-    d.sign(HX, c + 1, BZ1 + 1, "south", ["Lever ON: auto", "Lever OFF: XP", "hit their feet", "through the slot"],
-           "spruce")
+    label(d, HX, c + 1, HZ - 2, "north", ["LEVER ->", "ON = auto loot", "OFF = XP mode", "(trapdoors)"])
+    label(d, HX + 1, c + 1, HZ - 2, "north", ["XP MODE: stand", "here, hit their", "feet through", "the slot below"])
+    label(d, 13, 3, 15, "north", ["LADDER UP to", "the kill room", "(lever, XP)"])
+    guide(d, 6, 2, 6, "south", "XP Grinder Guide", [
+        "XP GRINDER\n\nA mob farm with an XP mode. Zombies, skeletons, spiders, creepers... spawn on "
+        "the dark floor at the top and fall down the shaft. Makes bones, rotten flesh, arrows, string, "
+        "gunpowder and XP.",
+        "BRING\n- a sword (only for XP mode)\n\nWHERE: any Overworld spot; faster with few other dark "
+        "places within 128 blocks (light them up).",
+        "AUTO MODE (lever ON, as built)\nThe mobs fall 26 blocks onto the hoppers and die: loot goes "
+        "to the chests under the glass landing. Wait in this room (mobs spawn 24-128 blocks from you).",
+        "XP MODE (lever OFF)\nClimb the ladder (back left) to the kill room. Flip the lever OFF: the "
+        "trapdoors close and mobs land on them with 1 heart left. Stand at the slot and hit their feet "
+        "with one blow each.",
+        "TIPS\n- Flip the lever back ON to drop the loot left on the trapdoors.\n- Never light the "
+        "spawning floor.\n- The builder places the water: check it flows to the hole.\n- Keep the "
+        "chunk loaded."])
     # cover over the chamber ring (y=10) and the shaft column up to the platform
     column(d, HX, HZ, HX + 1, HZ + 1, c + 2, y0 - 1)
     # ground-floor lights hang from the plank floor
@@ -564,7 +636,22 @@ def _goldfarm(pack, rel, L):
     shaft = (HX, HZ, HX + 1, HZ + 1)
     floors = (28, 31, 34)
     tower(d, w, shaft, 3, floors[0],
-          lines=["Gold Farm", "build in Nether", "Wastes. Bring:", "nothing"], with_piers=False)
+          signs=[["GOLD FARM", "Automatic", "Makes: gold", "nuggets, flesh"],
+                 ["BRING: nothing", "BUILD in the", "Nether Wastes", "or Crimson F."],
+                 ["SETUP: none.", "AFK in here.", "NEVER hit a", "piglin here!"],
+                 ["OUTPUT:", "Chests inside", "under the glass", "landing"]], with_piers=False)
+    output_labels(d, shaft, ["OUTPUT: gold", "nuggets, flesh", "(chests below)"], ["AFK HERE: stay", "in this room", "while it runs"])
+    guide(d, 6, 2, 6, "south", "Gold Farm Guide", [
+        "GOLD FARM\n\nMakes gold nuggets and rotten flesh (and the odd gold sword), automatic. "
+        "Zombified piglins spawn on the magma floors at the top and fall to their death.",
+        "WHERE\nBuild it in the NETHER, in a Nether Wastes or Crimson Forest biome (zombified piglins "
+        "spawn there). It won't work in the Overworld.\n\nBRING: nothing.",
+        "SETUP\nNone. Stay in this room (AFK): mobs spawn only 24-128 blocks from you; the floors are "
+        "about 26 blocks above.\nCollect the loot from the chests under the glass landing.",
+        "HOW IT WORKS\nOn magma only fire-proof mobs can spawn. The piglins wander along the arms "
+        "onto the open trapdoors in the middle and drop 25 blocks onto the hoppers.",
+        "TIPS\n- NEVER hit a zombified piglin here: the whole group attacks you.\n- Gold ingots only "
+        "drop when a player kills them.\n- Keep the chunk loaded."])
     # magma arms, trapdoor centre (each trapdoor against the outer edge of its cell)
     for y0 in floors:
         def arm(x, y, z, dist):
@@ -603,7 +690,23 @@ def drownedfarm(pack, rel, L):
     shaft = (HX, HZ, HX + 1, HZ + 1)
     floors = (28, 32)
     tower(d, w, shaft, 3, floors[0],
-          lines=["Drowned Farm", "build in a", "river biome", "Bring: nothing"], with_piers=False)
+          signs=[["DROWNED FARM", "Automatic", "Makes: rotten", "flesh, shells"],
+                 ["BRING: nothing", "BUILD in a", "RIVER biome", "(any height)"],
+                 ["SETUP: check", "the tanks are", "full. AFK in", "here, wait"],
+                 ["OUTPUT:", "Chests inside", "under the glass", "landing"]], with_piers=False)
+    output_labels(d, shaft, ["OUTPUT: rotten", "flesh, shells", "(chests below)"], ["AFK HERE: stay", "in this room", "while it runs"])
+    guide(d, 6, 2, 6, "south", "Drowned Farm Guide", [
+        "DROWNED FARM\n\nMakes rotten flesh (and a nautilus shell when a drowned holds one), "
+        "automatic. Drowned spawn in the two dark water tanks at the top and fall to their death.",
+        "WHERE\nBuild it in a RIVER biome: there drowned spawn in dark water at any height (in an "
+        "ocean only below y 58).\n\nBRING: nothing.",
+        "SETUP\n1. The builder places the water: check both tanks are full, 2 deep.\n2. Stay in this "
+        "room (AFK): mobs spawn 24-128 blocks from you.\nCollect the loot from the chests under the "
+        "glass landing.",
+        "HOW IT WORKS\nThe four water arms meet in a dry centre of open trapdoors. A drowned that "
+        "walks onto them is out of the water and drops 25 blocks onto the hoppers.",
+        "TIPS\n- Copper and tridents only drop when a player kills them.\n- Never light the tanks.\n"
+        "- Don't break the trapdoors.\n- Keep the chunk loaded."])
     for y0 in floors:
         def arm(x, y, z, dist, y0=y0):
             d.set(x, y, z, WATER if y <= y0 + 2 else AIR)
@@ -644,7 +747,26 @@ def slimefarm(pack, rel, L):
     base_room(d, BX1, BZ1, BX2, BZ2, 6, door_x, windows=windows, roof="flat", beams=(6, 14), lamps_z=(8, 15))
     collector(d, HX, HZ, HX + 2, HZ + 2, 6, landing="campfire")
     column(d, HX, HZ, HX + 2, HZ + 2, 7, floors[0] - 1)
-    approach(d, door_x, BZ1, ["Slime Farm", "slime chunk,", "floors below", "Y=40!"])
+    approach(d, door_x, BZ1, [
+        ["SLIME FARM", "Automatic", "Makes:", "slimeballs"],
+        ["BRING: nothing", "BUILD: floors", "in a SLIME", "CHUNK, below 40"],
+        ["SETUP: none.", "AFK 24-128", "blocks away -", "NOT in here"],
+        ["OUTPUT:", "Chests inside", "under the glass", "landing"]])
+    output_labels(d, (HX, HZ), ["OUTPUT:", "slimeballs", "(chests below)"],
+                  ["Campfires kill", "the slimes:", "keep them lit"])
+    guide(d, 6, 2, 6, "south", "Slime Farm Guide", [
+        "SLIME FARM\n\nMakes slimeballs, automatic. Slimes spawn on the two lit floors above, hop "
+        "into the hole in the middle and die on the campfires below.\n\nBRING: nothing.",
+        "WHERE\nThe spawning floors MUST be in a SLIME CHUNK and below y 40. Find a slime chunk (seed "
+        "map or wandering slimes), F3+G shows chunk borders, centre the cross on it, build in a dug "
+        "pit.",
+        "SETUP\nNone. Go 24-128 blocks away, e.g. 25+ blocks up on the surface: slimes never spawn "
+        "within 24 blocks of you, and this room is too close to the floors.",
+        "HOW IT WORKS\nThe floors are lit, so only slimes spawn (slime chunk slimes ignore light). "
+        "They fall onto lit campfires, split and die; the small ones drop the slimeballs, which the "
+        "hoppers pull into the chests.",
+        "TIPS\n- Keep the campfires lit.\n- Keep the glowstone: dark floors let other mobs in.\n- "
+        "Keep the chunk loaded (stay within 128 blocks)."])
     d.set(15, 2, 16, "barrel[facing=up,open=false]")
     d.set(5, 2, 16, "crafting_table")
     X1, Z1, X2, Z2 = outer(w)

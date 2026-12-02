@@ -107,8 +107,8 @@ def shed(d, X1, Z1, X2, Z2, top, door_x, floor="smooth_stone", windows_front=(),
     d.gable(X1, Z1, X2, Z2, top + 1, axis="x", end="spruce_planks")
 
 
-def approach(d, cx, Z1, sign_lines, x_sign=None):
-    """Controller on the north edge, gravel path to the door, lantern posts and the entrance sign."""
+def approach(d, cx, Z1, signs):
+    """Controller on the north edge, gravel path to the door, lantern posts and the entrance guide board."""
     for z in range(0, Z1):
         for x in (cx - 1, cx, cx + 1):
             d.set(x, 1, z, "gravel")
@@ -116,8 +116,19 @@ def approach(d, cx, Z1, sign_lines, x_sign=None):
     for x in (cx - 2, cx + 2):
         d.set(x, 2, Z1 - 1, FENCE)
         lantern(d, x, 3, Z1 - 1, hanging=False)
-    xs = x_sign if x_sign is not None else cx + 1
-    d.sign(xs, 3, Z1 - 1, "north", sign_lines, "spruce")
+    board(d, cx, Z1, signs)
+
+
+def board(d, cx, Z1, signs, y=4):
+    """Entrance guide board: 3-5 wall signs on the outside of the north wall over the door (y4, above the lantern
+    posts), read left to right = east -> west for a player on the path facing the wall."""
+    n = len(signs)
+    d.sign_board(cx + (2 if n >= 4 else 1), y, Z1 - 1, "north", "west", signs, wood="spruce")
+
+
+def label(d, x, y, z, facing, lines):
+    """Wall sign on the spot (solid block behind it, opposite `facing`)."""
+    d.sign(x, y, z, facing, lines, "spruce")
 
 
 def tie_beams(d, xs, z1, z2, y, lamps=True):
@@ -194,7 +205,9 @@ def autobread(pack, rel, L):
         d.set(x0 + 2, 2, 6, SB)
         d.set(x0 + 3, 2, 6, SB) if x0 + 3 < X2 else None
         d.set(x0 + 3, 3, 6, "glass") if x0 + 3 < X2 else None
-        d.sign(x0 + 1, 3, 5, "north", ["Wheat: chest", "Bread: barrel", "Never lock", "crafter slots!"], "spruce")
+        # labels hang on solid blocks only (the old sign hung on the comparator and would pop off in game)
+        label(d, x0 + 1, 4, 5, "north", ["WHEAT IN ->", "the chest", "BREAD OUT:", "barrel, low ->"])
+        label(d, x0 + 2, 3, 5, "north", ["NEVER lock a", "crafter slot!", "Lamp flashes =", "bread made"])
     d.set(2, 2, 6, SB)
     d.set(2, 3, 6, "glass")
     # front corners: work bench and a smoker
@@ -204,7 +217,23 @@ def autobread(pack, rel, L):
     d.set(12, 2, 4, "hay_block[axis=y]")
     d.set(12, 3, 4, "hay_block[axis=y]")
     tie_beams(d, (7,), 3, 8, top)
-    approach(d, cx, Z1, ["Auto Bakery", "Bring: wheat", "(top chests)", "3 wheat = bread"])
+    approach(d, cx, Z1, [["AUTO BAKERY", "Automatic", "Makes: bread"],
+                         ["BRING:", "wheat", "(3 wheat =", "1 bread)"],
+                         ["1. Put wheat in", "a high chest on", "the back bench", "2. Wait"],
+                         ["NEVER lock a", "crafter slot:", "the recipe is", "automatic"],
+                         ["OUTPUT: bread", "in the barrel", "under each", "crafter"]])
+    d.guide_book(9, 2, 3, "west", "Auto Bakery", [
+        "AUTO BAKERY\n\nMakes: bread from wheat, automatically.\n\nTwo benches, each: wheat chest -> hopper "
+        "-> crafter -> barrel.\n\nRate: about 1 bread every 1.5 s per bench.",
+        "BRING\n\nWheat. 3 wheat make 1 bread, so 64 wheat give 21 bread.\n\nNothing else: no fuel, no "
+        "recipe to set up.",
+        "SETUP\n\n1. Put wheat into the high chest on a bench (right of each crafter).\n2. Bread drops into "
+        "the barrel under the crafter.\n3. Take the bread from the barrel.",
+        "HOW IT WORKS\n\nThe hopper fills the crafter's slots one by one. A comparator counts the filled slots: "
+        "at 3 (the top row) it powers the crafter, which crafts bread into the barrel. The lamp flashes.",
+        "TIPS\n\n- NEVER lock (click) a crafter slot: the count goes wrong and it stops.\n- Only wheat in the "
+        "chests.\n- Stuck? Empty the crafter by hand and refill the chest.",
+    ])
     d.farm_test(expect={"minecraft:bread": 60}, ticks=2400,
                 inputs={p: [("minecraft:wheat", 64), ("minecraft:wheat", 64)] for p in ins})
     return d
@@ -255,13 +284,31 @@ def compactor(pack, rel, L):
         d.set(a + 5, 3, 9, "glass")
         d.set(a + 2, 2, 8, SB)
         d.set(a + 2, 3, 8, "glass")
-        d.sign(a, 3, 5, "north", [f"{metal.title()} nuggets", "in this chest", "-> ingots", "-> blocks"], "spruce")
+        label(d, a, 3, 5, "north", [f"INPUT: {metal.upper()}", "nuggets in the", "chest above", "(9 = 1 ingot)"])
+        label(d, a + 3, 3, 5, "north", ["NEVER lock a", "crafter slot!", "9 filled =", "auto craft"])
+        label(d, a + 5, 3, 10, "south", ["<- OUTPUT:", f"{metal} blocks:", "low barrel", "ingots: hi chest"])
     # back aisle z = 10..11, reached along the middle corridor (x 8..9)
-    d.sign(9, 3, 11, "north", ["Ingots: lower", "chests. Blocks:", "barrels. Never", "lock crafter slots"],
-           "spruce")
+    label(d, 9, 3, 11, "north", ["BACK AISLE", "barrels: blocks", "high chests:", "spare ingots in"])
     d.set(9, 2, 11, "crafting_table")
     tie_beams(d, (9,), 3, 11, top)
-    approach(d, cx, Z1, ["Compactor", "Bring: iron and", "gold nuggets", "(or ingots)"])
+    approach(d, cx, Z1, [["NUGGET", "COMPACTOR", "Automatic", "Makes: blocks"],
+                         ["BRING: iron or", "gold nuggets", "(or ingots)"],
+                         ["1. Nuggets into", "the high chest:", "iron right,", "gold left"],
+                         ["2. Ingots? Put", "them in the", "high chest in", "the back aisle"],
+                         ["OUTPUT: blocks", "in the barrels", "in the back", "aisle"]])
+    d.guide_book(7, 2, 3, "east", "Nugget Compactor", [
+        "NUGGET COMPACTOR\n\nMakes: iron and gold blocks from nuggets (nuggets -> ingots -> blocks), "
+        "automatically.\n\nRate: about 1 ingot every 4 s per line.",
+        "BRING\n\nIron and/or gold nuggets (from a gold or iron farm, or smelted tools and armour).\nSpare "
+        "ingots work too.\n\nNo fuel needed.",
+        "SETUP\n\n1. Nuggets: into the high chest at the front of a line (iron: right, gold: left as you come "
+        "in).\n2. Ingots: into the high chest in the back aisle.\n3. Blocks fill the barrels in the back aisle.",
+        "HOW IT WORKS\n\nA hopper fills a crafter slot by slot. A comparator counts the filled slots; at 9 the "
+        "crafter crafts (9 nuggets = ingot, 9 ingots = block). The ingots run on through hoppers to the 2nd "
+        "crafter.",
+        "TIPS\n\n- NEVER lock a crafter slot: it then crafts wrong or stops.\n- Don't use the composters: their "
+        "level is part of the counter.\n- Fewer than 9 left? They wait for more.",
+    ])
     d.farm_test(expect={"minecraft:iron_block": 4, "minecraft:gold_block": 4}, ticks=3000, inputs=ins)
     return d
 
@@ -303,7 +350,7 @@ def itemsorter(pack, rel, L):
         d.set(17, y, 6, hopper("down"))
     d.set(17, 2, 6, chest("north"))
     inputs = {}
-    for i, (item, label) in enumerate(SORT):
+    for i, (item, name) in enumerate(SORT):
         x = 2 + 3 * i
         d.set(x, 4, 6, hopper("north"))                       # F
         d.set(x, 3, 6, hopper("down"))                        # G
@@ -323,7 +370,7 @@ def itemsorter(pack, rel, L):
         d.set(x + 2, 2, 6, SB)
         d.set(x + 1, 4, 6, "chiseled_stone_bricks")
         d.set(x + 2, 4, 6, "glass")
-        d.sign(x + 1, 4, 5, "north", [label, "<-", "filter: 41 +", "4 fillers"], "spruce")
+        label(d, x + 1, 4, 5, "north", [name.upper(), "-> chest below", "filter hopper:", "41 + 4 sticks"])
         inputs[(x, 4, 6)] = [(f"minecraft:{item}", 41)] + [("minecraft:stick", 1)] * 4
     # input chest platform: two steps up so the chest over the stream is in reach
     d.set(1, 2, 5, "spruce_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]")
@@ -336,8 +383,27 @@ def itemsorter(pack, rel, L):
     inputs[(1, 6, 6)] = mix
     # aisle furniture + the filter list
     tie_beams(d, (6, 12), 3, 8, top)
-    approach(d, cx, Z1, ["Item Sorter", "Filters: iron,", "gold, copper", "coal, redstone"])
-    d.sign(cx - 1, 3, Z1 - 1, "north", ["Each top hopper:", "41 of its item", "+ 1 renamed", "stick x4"], "spruce")
+    approach(d, cx, Z1, [["ITEM SORTER", "Automatic", "Sorts 5 items", "+ overflow"],
+                         ["BRING: items", "to sort. Setup:", "41 of each +", "20 named sticks"],
+                         ["1. Each filter", "hopper: 41 of", "its item in", "slot 1"],
+                         ["2. Slots 2-5:", "1 renamed", "stick each", "3. Fill top chest"],
+                         ["OUTPUT: sorted", "chests below", "the signs. The", "rest: far left"]])
+    label(d, 1, 4, 3, "east", ["INPUT: steps", "up to the top", "chest: put the", "mixed items in"])
+    label(d, 16, 4, 5, "north", ["<- OVERFLOW", "chest: all", "other items"])
+    d.guide_book(7, 2, 3, "east", "Item Sorter", [
+        "ITEM SORTER\n\nSorts iron ingots, gold ingots, copper ingots, coal and redstone into 5 chests. "
+        "Everything else goes to the overflow chest.\n\nAutomatic once the filters are set.",
+        "BRING\n\n41 of each item to sort (205 in all) and 20 sticks renamed in an anvil (e.g. \"filter\").\n\n"
+        "Then: the items you want sorted.",
+        "SETUP (each filter)\n\nThe filter hopper is the one just under the line, beside each sign.\n1. Slot 1: "
+        "41 of its item.\n2. Slots 2-5: 1 renamed stick each.",
+        "3. Climb the steps on the right as you come in and fill the chest on top of the line.\n4. Items run "
+        "along the hopper line; each filter pulls its own item into the chest below it.",
+        "HOW IT WORKS\n\nA comparator watches each filter hopper. When a 42nd item arrives, the hopper under "
+        "the filter unlocks for a moment and takes one item down into the chest.",
+        "TIPS\n\n- Renamed sticks never match a real item.\n- To sort something else, swap the 41 in slot 1.\n"
+        "- Never more than 41 in slot 1.\n- Empty the overflow chest (far left) often.",
+    ])
     d.farm_test(expect={f"minecraft:{item}": 20 for item, _l in SORT}, ticks=2400, inputs=inputs)
     return d
 
@@ -431,9 +497,29 @@ def supersmelter(pack, rel, L):
     d.set(2, 2, 7, PA)
     d.set(2, 4, 7, chest("north"))
     d.set(2, 3, 8, AIR)                                     # the C-row dust ends here: keep air (else L0 locks)
-    d.sign(2, 3, 3, "east", ["Top chest: ore,", "sand, food...", "Low chest left:", "coal / fuel"], "spruce")
+    label(d, 2, 3, 3, "east", ["INPUT chests:", "top: to smelt", "low, behind:", "coal / fuel"])
+    label(d, 3, 3, 4, "north", ["INPUT ^", "chest on top:", "ore, sand,", "raw food..."])
+    d.set(2, 5, 6, logb())                                  # post over the fuel nook, carries the fuel label
+    label(d, 2, 5, 5, "north", ["FUEL v", "coal in the", "low chest", "behind here"])
+    label(d, 13, 3, 3, "south", ["<- OUTPUT", "barrel in the", "floor"])
     tie_beams(d, (5, 9), 3, 9, top)
-    approach(d, cx, Z1, ["Super Smelter", "Bring: things", "to smelt and", "coal for fuel"])
+    approach(d, cx, Z1, [["SUPER SMELTER", "Automatic", "9 furnaces", "at once"],
+                         ["BRING: things", "to smelt (ore,", "sand, food...)", "+ coal / fuel"],
+                         ["1. Items: top", "chest on the", "hopper line", "(right side)"],
+                         ["2. Fuel: low", "chest behind", "the line, by", "the right wall"],
+                         ["OUTPUT:", "barrel in the", "floor, left", "inside"]])
+    d.guide_book(15, 2, 4, "west", "Super Smelter", [
+        "SUPER SMELTER\n\nSmelts with 9 furnaces at once: raw metal, ore, sand, cobble, logs, raw food...\n\n"
+        "Rate: 9 items every 10 s (about 1 a second).",
+        "BRING\n\nThe things to smelt.\nFuel: coal or charcoal (1 coal = 8 items), or anything else that "
+        "burns.\n\nNothing else.",
+        "SETUP\n\n1. Items into the chest on top of the hopper line (front, right side).\n2. Fuel into the low "
+        "chest behind the line, by the right wall.\n3. Collect from the barrel in the floor.",
+        "HOW IT WORKS\n\nItems and fuel run along two hopper lines. When the first item reaches the end of the "
+        "line, every furnace takes one item at the same time, so all 9 get the same share.",
+        "TIPS\n\n- No fuel in the top chest, no items in the fuel chest.\n- The trench in front lets you reach "
+        "the furnaces.\n- Empty the barrel: when it is full everything stops.",
+    ])
     d.farm_test(expect={"minecraft:iron_ingot": 80}, ticks=5000,
                 inputs={(3, 5, 6): [("minecraft:raw_iron", 64), ("minecraft:raw_iron", 64)],
                         (2, 4, 7): [("minecraft:coal", 64)]})

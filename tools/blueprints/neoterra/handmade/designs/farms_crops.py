@@ -16,6 +16,8 @@ hoppers can replace the minecart if the cane is planted on mud").
 
 Only water SOURCE blocks are placed. Cells described as "flow" are left as air and fill with flowing water in game.
 """
+import textwrap
+
 from hm import Design, design, AIR
 
 SB = "stone_bricks"
@@ -70,6 +72,87 @@ def output(d, x, y, z, f="up"):
     d.tag(x, y, z, "farm_output")
 
 
+# ------------------------------------------------------------------------- player instructions (signs, guide)
+_VEC = {"north": (0, 0, -1), "south": (0, 0, 1), "east": (1, 0, 0), "west": (-1, 0, 0), "up": (0, 1, 0),
+        "down": (0, -1, 0)}
+_LEFT_TO_RIGHT = {"north": "west", "south": "east", "east": "north", "west": "south"}
+_SOLID_ENDS = ("bricks", "cobblestone", "planks", "_log", "glass", "glass_pane", "smooth_stone", "barrel", "end_stone",
+               "purpur_block", "hopper", "mud", "dirt")
+_TECH = ("redstone", "repeater", "comparator", "piston", "observer", "dispenser", "dropper", "hopper", "rail",
+         "lever", "button", "torch")
+
+
+def _nm(d, x, y, z):
+    return d.get(x, y, z).split(":")[-1].split("[")[0]
+
+
+def _facing_of(st):
+    return st.split("facing=")[1].split(",")[0].split("]")[0] if "facing=" in st else None
+
+
+def _solid(d, x, y, z):
+    n = _nm(d, x, y, z)
+    return n != "redstone_wire" and n.endswith(_SOLID_ENDS)
+
+
+def _free_cell(d, x, y, z, what):
+    """A sign / lectern cell: must be air and no observer may watch it, no piston / dispenser point into it."""
+    assert d.air(x, y, z), f"{what} at {(x, y, z)}: cell not free ({d.get(x, y, z)})"
+    for f, (dx, dy, dz) in _VEC.items():
+        st = d.get(x + dx, y + dy, z + dz)
+        n = st.split(":")[-1].split("[")[0]
+        fa = _facing_of(st)
+        if n in ("observer", "piston", "sticky_piston", "dispenser", "dropper") and fa:
+            vx, vy, vz = _VEC[fa]
+            assert (vx, vy, vz) != (-dx, -dy, -dz), f"{what} at {(x, y, z)}: {n} at {(x + dx, y + dy, z + dz)} faces it"
+
+
+def label(d, x, y, z, facing, lines, hanging=False):
+    """A wall sign (or a two-sided wall hanging sign for 1-wide aisles) with up to 4 lines of <= 15 characters,
+    checked: free cell, solid support (behind it, or beside it for a hanging sign), nothing aimed at it."""
+    assert len(lines) <= 4 and all(len(t) <= 15 for t in lines), lines
+    _free_cell(d, x, y, z, "sign")
+    if hanging:
+        side = [(1, 0, 0), (-1, 0, 0)] if facing in ("north", "south") else [(0, 0, 1), (0, 0, -1)]
+        assert any(_solid(d, x + a, y + b, z + c) for a, b, c in side), f"hanging sign {(x, y, z)}: no support"
+    else:
+        dx, dy, dz = _VEC[facing]
+        assert _solid(d, x - dx, y - dy, z - dz), f"sign {(x, y, z)}: no solid block behind ({d.get(x - dx, y - dy, z - dz)})"
+    d.sign(x, y, z, facing, lines, wood="spruce", hanging=hanging)
+
+
+def board(d, x, y, z, facing, signs):
+    """Entrance guide board: a row of wall signs read left to right as seen by the reader, starting at the
+    left-most sign (x, y, z)."""
+    along = _LEFT_TO_RIGHT[facing]
+    sx, _, sz = _VEC[along]
+    for i, lines in enumerate(signs):
+        label(d, x + sx * i, y, z + sz * i, facing, lines)
+
+
+def _page(text):
+    out = []
+    for para in text.split("\n"):
+        out += textwrap.wrap(para, 19) or [""]
+    assert len(out) <= 14, f"page too long ({len(out)} lines): {text[:40]}"
+    return "\n".join(out)
+
+
+def guide(d, x, y, z, facing, title, pages):
+    """Lectern with the written guide book, checked: free cell on a solid floor, not next to a door, and no
+    redstone part next to it or to the block under it (a lectern gives a redstone pulse when a page is turned)."""
+    assert 3 <= len(pages) <= 6
+    _free_cell(d, x, y, z, "lectern")
+    assert _solid(d, x, y - 1, z) or _nm(d, x, y - 1, z) in ("gravel", "grass_block", "stone_bricks"), "lectern floor"
+    for (cx, cy, cz) in ((x, y, z), (x, y - 1, z)):
+        for (dx, dy, dz) in _VEC.values():
+            n = _nm(d, cx + dx, cy + dy, cz + dz)
+            assert not any(k in n for k in _TECH), f"lectern {(x, y, z)}: {n} next to it"
+            if (cx, cy, cz) == (x, y, z) and dy == 0:
+                assert "door" not in n, f"lectern {(x, y, z)}: blocks a door"
+    d.guide_book(x, y, z, facing, title, [_page(p) for p in pages])
+
+
 # ------------------------------------------------------------------------------------------------ building kit
 def shell(d, X1, Z1, X2, Z2, top, floor="smooth_stone", wall="glass", plinth=SB, post_step=4, floor_y=1):
     """Stone-brick plinth course (y=2), walls (glass by default) up to `top` with stripped-spruce corner/mid posts
@@ -117,12 +200,9 @@ def windows(d, X1, Z1, X2, Z2, ys=(3, 4)):
 
 
 def entrance(d, x, z, name, bring, facing="north", path_to=0, sign_side=1, sign_wall=None, lines=None):
-    """Door in the north wall at (x, 2, z), a wall sign beside it, a lantern over it and a gravel path north."""
+    """Door in the north wall at (x, 2, z), a lantern over it and a gravel path north. (The instructions - guide
+    board, labels, guide book - are placed by each farm.)"""
     d.door(x, 2, z, facing=facing, wood="spruce")
-    sx = x + sign_side
-    if sign_wall:
-        d.set(sx, 3, z, sign_wall)
-    d.sign(sx, 3, z - 1, "north", lines or [name, "Farmworks", "Bring:", bring], wood="spruce")
     lantern(d, x, 4, z - 1, hanging=False) if d.air(x, 4, z - 1) else None
     for zz in range(path_to, z):
         d.set(x, 1, zz, "gravel")
@@ -216,6 +296,27 @@ def sugarcane(pack, rel, L):
         d.set(10, 1, z, "gravel")
     for x in range(10, 18):
         d.set(x, 1, 2, "gravel")
+    # instructions: board west of the door, labels, guide book
+    board(d, 16, 3, 2, "north", [
+        ["SUGAR CANE FARM", "Automatic", "Makes:", "sugar cane"],
+        ["BRING:", "nothing - cane,", "mud and water", "come built in"],
+        ["SETUP:", "1. Check the", "water row", "between canes"],
+        ["2. Stay near:", "cane only grows", "in loaded", "chunks"],
+        ["OUTPUT:", "barrel in the", "floor at the", "end, inside"]])
+    label(d, 16, 3, 10, "east", ["OUTPUT", "cane collects", "in the barrel", "in the floor"])
+    label(d, 18, 3, 12, "west", ["SPARE CHEST", "keep extra", "cane here"])
+    guide(d, 18, 2, 5, "west", "Sugar Cane Farm", [
+        "SUGAR CANE FARM\n\nFully automatic. 24 canes in two rows. Makes roughly 70-80 sugar cane per hour.\n\n"
+        "Bring: nothing. The cane, the mud and the water are part of the building.",
+        "SETUP\n1. When the builder is done, look at the water row between the two cane rows: every block must "
+        "be water. Fill gaps with a water bucket.\n2. That's all. Stay nearby - cane only grows while its chunk "
+        "is loaded.",
+        "HOW IT WORKS\nThe cane stands on mud. When a cane grows into its 3rd block, the observer above it fires "
+        "the pistons of its row. They cut the cane at the 2nd block; the bottom block stays and grows again.",
+        "Cut cane falls onto the mud or into the water. Hoppers under the rows carry it to the OUTPUT barrel in "
+        "the floor at the end of the walkway.",
+        "TIPS\n- Don't break the bottom cane blocks, the mud or the water.\n- Keep out of the machine: the "
+        "pistons fire on their own.\n- Empty the barrel now and then. There is a spare chest at the back."])
     d.farm_test(expect={"minecraft:sugar_cane": 20}, ticks=9000)
     return d
 
@@ -256,6 +357,26 @@ def bamboo(pack, rel, L):
         d.set(10, 1, z, "gravel")
     for x in range(10, 18):
         d.set(x, 1, 2, "gravel")
+    board(d, 16, 3, 2, "north", [
+        ["BAMBOO FARM", "Automatic", "Makes:", "bamboo"],
+        ["BRING:", "nothing - the", "bamboo + water", "come built in"],
+        ["SETUP:", "1. Check the", "water row", "between rows"],
+        ["2. Keep the", "glass roof", "clear: bamboo", "needs light"],
+        ["OUTPUT:", "barrel in the", "floor at the", "end, inside"]])
+    label(d, 16, 3, 10, "east", ["OUTPUT", "bamboo collects", "in the barrel", "in the floor"])
+    label(d, 18, 3, 12, "west", ["SPARE CHEST", "keep extra", "bamboo here"])
+    guide(d, 18, 2, 6, "west", "Bamboo Farm", [
+        "BAMBOO FARM\n\nFully automatic. 24 bamboo plants in two rows under a glass roof. Bamboo grows fast: "
+        "a few hundred pieces per hour.\n\nBring: nothing. Bamboo, mud and water are part of the building.",
+        "SETUP\n1. When the builder is done, check the water row between the two bamboo rows and fill any gap "
+        "with a water bucket.\n2. That's all. Stay nearby - bamboo only grows while its chunk is loaded.",
+        "HOW IT WORKS\nWhen a bamboo grows into its 3rd block, the observer above sees it and fires the pistons "
+        "of its row. They break the bamboo at the 2nd block; everything above falls as items. The bottom block "
+        "stays and grows again.",
+        "Bamboo needs light 9 or more to grow: daylight through the glass roof, lanterns at night.\n\nThe items "
+        "fall onto the mud or into the water; hoppers under the rows carry them to the OUTPUT barrel in the floor.",
+        "TIPS\n- Don't cover the glass roof.\n- Don't break the bottom bamboo blocks or the mud.\n- Keep out of "
+        "the machine: the pistons fire on their own.\n- Empty the barrel now and then."])
     d.farm_test(expect={"minecraft:bamboo": 32}, ticks=6000)
     return d
 
@@ -306,7 +427,7 @@ def kelp(pack, rel, L):
             for y in (2, 3, 4, 5):
                 d.set(x, y, z, AIR)
     entrance(d, 17, Z1, "Kelp", "nothing", sign_side=-1)
-    d.set(17, 2, 10, "smoker[facing=north,lit=false]")
+    d.set(18, 2, 9, "smoker[facing=west,lit=false]")          # in the east wall (the lectern takes the aisle end)
     for x in range(X1 + 1, X2):                            # tie beam with lanterns
         d.set(x, 7, 7, logb("x"))
     for x in (2, 6, 10, 14, 17):
@@ -317,6 +438,26 @@ def kelp(pack, rel, L):
         d.set(9, 1, z, "gravel")
     for x in range(9, 18):
         d.set(x, 1, 2, "gravel")
+    board(d, 16, 3, 2, "north", [
+        ["KELP FARM", "Automatic", "Makes: kelp", "(smoke = food)"],
+        ["BRING:", "nothing - kelp", "and water come", "built in"],
+        ["SETUP:", "1. Check: the", "tank is full", "of water"],
+        ["2. Stay near:", "kelp only grows", "in loaded", "chunks"],
+        ["OUTPUT:", "barrel beside", "the tank,", "halfway down"]])
+    label(d, 17, 4, 6, "north", ["OUTPUT", "barrel on the", "tank side,", "right below"], hanging=True)
+    guide(d, 17, 2, 10, "north", "Kelp Farm", [
+        "KELP FARM\n\nFully automatic. 14 kelp plants in a closed glass-roofed tank. Makes roughly 100 kelp per "
+        "hour.\n\nBring: nothing. The kelp and the water are part of the building.",
+        "SETUP\n1. When the builder is done, look into the tank: the kelp must stand in water and the middle row "
+        "and every cell above the kelp must be water. Fill gaps with a water bucket.\n2. Stay nearby - kelp only "
+        "grows in loaded chunks.",
+        "HOW IT WORKS\nAn observer watches each bottom kelp. When the kelp grows one block up, it fires the "
+        "piston above, which breaks the new piece and pushes it into the middle water row. The bottom kelp "
+        "stays and grows again.",
+        "The middle row is one block of water over a line of hoppers: the kelp items float there and the hoppers "
+        "take them to the OUTPUT barrel at the east end of the tank, next to the walkway.",
+        "TIPS\n- Don't break the glass lid: it keeps the kelp short and the items in.\n- Cook kelp in the "
+        "smoker to get dried kelp (food, and 9 make a dried kelp block = fuel).\n- Empty the barrel now and then."])
     d.farm_test(expect={"minecraft:kelp": 20}, ticks=12000)
     return d
 
@@ -395,6 +536,25 @@ def pumpkinmelon(pack, rel, L):
         d.set(10, 1, z, "gravel")
     for x in range(10, 18):
         d.set(x, 1, 2, "gravel")
+    board(d, 16, 3, 2, "north", [
+        ["PUMPKIN+MELON", "Automatic", "Makes: pumpkins", "+ melon slices"],
+        ["BRING:", "nothing - stems", "and water come", "built in"],
+        ["SETUP:", "1. Check the", "water row in", "the middle"],
+        ["2. Keep the", "glass roof", "clear: stems", "need light"],
+        ["OUTPUT:", "barrel in the", "floor at the", "machine end"]])
+    label(d, 15, 3, 10, "east", ["OUTPUT", "fruit collects", "in the barrel", "in the floor"])
+    guide(d, 18, 2, 5, "west", "Pumpkin & Melon", [
+        "PUMPKIN & MELON\n\nFully automatic. 11 pumpkin stems (north row) and 11 melon stems (south row). "
+        "Roughly 25-30 pumpkins and as many melons per hour (a melon drops 3-7 slices).\n\nBring: nothing.",
+        "SETUP\n1. When the builder is done, check the water row between the stems (it keeps the farmland wet). "
+        "Fill gaps with a water bucket.\n2. Stay nearby - stems only grow in loaded chunks, and they need light "
+        "9+ (glass roof, lanterns).",
+        "HOW IT WORKS\nEvery stem is fully grown and has exactly one free mud block beside it where its fruit "
+        "can appear. An observer above that block sees the fruit and fires the piston opposite, which breaks it.",
+        "The fruit drops on the mud; hoppers under the mud and the farmland carry everything to the OUTPUT barrel "
+        "in the floor at the east end of the machine.",
+        "TIPS\n- Don't trample or break the farmland or the stems.\n- Don't put anything on the free mud blocks "
+        "or the stems can't grow fruit.\n- 9 melon slices craft a melon block, a pumpkin + torch a jack o'lantern."])
     d.farm_test(expect={"minecraft:pumpkin": 8, "minecraft:melon_slice": 16}, ticks=12000)
     return d
 
@@ -457,7 +617,7 @@ def cocoa(pack, rel, L):
             d.set(x, 1, z, "spruce_planks")
     entrance(d, 16, Z1, "Cocoa", "cocoa beans", sign_side=-1)
     d.set(16, 2, 10, "chest[facing=west,type=single,waterlogged=false]")
-    d.sign(15, 3, 5, "east", ["Press the", "button to", "harvest,", "then replant"], wood="spruce")
+    label(d, 15, 3, 5, "east", ["PRESS: harvest", "button on the", "right: pistons", "pick all pods"])
     for x in range(X1 + 1, X2):
         d.set(x, 6, 7, logb("x"))
     for x in (4, 8, 12, 16):
@@ -468,6 +628,29 @@ def cocoa(pack, rel, L):
         d.set(9, 1, z, "gravel")
     for x in range(9, 17):
         d.set(x, 1, 2, "gravel")
+    for x in (11, 15):                                       # solid wall behind the guide board
+        for y in (3, 4):
+            d.set(x, y, Z1, CB)
+    board(d, 15, 3, 2, "north", [
+        ["COCOA FARM", "Push-button", "Makes:", "cocoa beans"],
+        ["BRING:", "cocoa beans", "to replant", "after harvest"],
+        ["USE:", "1. Wait till", "the pods are", "big and brown"],
+        ["2. Press the", "button inside", "3. Replant the", "logs by hand"],
+        ["OUTPUT:", "barrel at the", "end of the", "machine, inside"]])
+    label(d, 15, 3, 7, "east", ["REPLANT: stand", "on the pistons,", "click the logs", "with beans"])
+    label(d, 15, 3, 9, "east", ["OUTPUT", "beans go into", "the barrel", "low on the left"])
+    guide(d, 16, 2, 5, "west", "Cocoa Farm", [
+        "COCOA FARM\n\nSemi-automatic: you press the button and you replant. 22 cocoa pods on a wall of "
+        "jungle logs; one press gives about 50 cocoa beans (2-3 per ripe pod).\n\nBring: cocoa beans to replant.",
+        "USE\n1. Wait until the pods are big and orange-brown (ripe). They ripen on their own, no light needed "
+        "(roughly 10-20 minutes).\n2. Press the button by the walkway: all pistons push the pods off.",
+        "3. Replant: stand on top of a piston row and right-click the jungle logs with cocoa beans, on both sides "
+        "of the log wall. No machine can plant cocoa - this part is always by hand.",
+        "HOW IT WORKS\nThe button powers a redstone line round both piston rows; every piston pushes into its "
+        "pod and breaks it. The beans drop into hoppers under the pod rows, which run into the OUTPUT barrel at "
+        "the walkway end.",
+        "TIPS\n- Press only when the pods are ripe: an unripe pod gives just 1 bean.\n- Don't break the jungle "
+        "logs or the leaves on top.\n- Don't step on the redstone behind the pistons."])
     d.farm_test(expect={"minecraft:cocoa_beans": 40}, presses=[(15, 3, 4)], ticks=600)
     return d
 
@@ -548,7 +731,7 @@ def sweetberry(pack, rel, L):
     d.door(16, 2, 4, facing="north", wood="spruce")
     d.set(15, 2, 4, SB)
     d.set(15, 3, 4, CB)
-    d.sign(15, 3, 3, "north", ["Sweet Berries", "Farmworks", "Bring:", "2 foxes (leads)"], wood="spruce")
+    label(d, 15, 3, 3, "north", ["OUTPUT ROOM", "berries go to", "the barrel", "inside"])
     d.set(16, 2, 12 - 1, "chest[facing=west,type=single,waterlogged=false]")
     lantern(d, 16, 4, 8)
     d.set(16, 5, 8, PLANK)
@@ -561,6 +744,27 @@ def sweetberry(pack, rel, L):
     for z in (3, 4):
         d.set(8, 1, z, "gravel")
     d.set(9, 1, 3, "gravel")
+    for x in range(9, 13):                                  # notice board in the pen wall (keeps the foxes in)
+        d.set(x, 3, PZ1, PLANK)
+    board(d, 13, 3, 4, "north", [
+        ["SWEET BERRIES", "Fox farm", "Makes: sweet", "berries"],
+        ["BRING:", "2 foxes on", "leads (or", "breed foxes)"],
+        ["SETUP:", "1. Lead the", "foxes in here,", "shut the door"],
+        ["2. Foxes pick", "ripe bushes on", "their own. No", "roof, no light"],
+        ["OUTPUT:", "barrel in the", "room on the", "left (east)"]])
+    label(d, 8, 4, 4, "north", ["FOXES IN HERE", "lead 2 foxes", "through this", "door"])
+    label(d, 14, 3, 11, "north", ["OUTPUT", "barrel in the", "floor below"])
+    guide(d, 16, 2, 7, "west", "Sweet Berry Farm", [
+        "SWEET BERRY FARM\n\nFoxes pick the ripe berry bushes and drop the berries; the bushes stay and "
+        "grow again. 24 bushes. Dozens of berries per hour - more foxes pick faster.\n\nBring: 2 foxes.",
+        "SETUP\n1. Lead 2 foxes on leads through the door marked FOXES IN HERE into the pen and close it. "
+        "(Or breed foxes in the pen with sweet berries.)\n2. Stay nearby: bushes only grow in loaded chunks.",
+        "HOW IT WORKS\nA fox walks to a ripe bush and picks it. It keeps one berry in its mouth and drops the "
+        "rest. The bushes stand on farmland over hoppers, so dropped berries go into the hoppers and on to the "
+        "OUTPUT barrel in the room next door.",
+        "TIPS\n- Don't roof the pen: foxes sleep in the day under cover, and bushes need light 9+.\n- The fox "
+        "lanes are full blocks on purpose - don't replace them with farmland.\n- Foxes are shy: close the door "
+        "behind you."])
     d.farm_test(expect={"minecraft:sweet_berries": 12}, spawns=[("minecraft:fox", 6, 3, 7, 2)], ticks=16000)
     return d
 
@@ -623,7 +827,7 @@ def flowers(pack, rel, L):
             d.set(x, 4, zl, st)
         for x in (7, 10):
             d.set(x, 2, zl, dispenser(f))                    # bone meal, aimed at the outer grass rows
-    d.sign(2, 3, 5, "west", ["Press: water", "on / off.", "Bone meal", "after drain"], wood="spruce")
+    label(d, 2, 3, 5, "west", ["PRESS button:", "1st = water on", "2nd = water off", "+ bone meal"])
     for z in range(Z1 + 1, Z2):
         d.set(1, 1, z, "spruce_planks")
         for y in (2, 3, 4):
@@ -650,6 +854,31 @@ def flowers(pack, rel, L):
         d.set(x, 1, 2, "gravel")
     inputs = {(3, 3, z): [("minecraft:water_bucket", 1)] for z in rows}
     inputs.update({(x, 2, z): [("minecraft:bone_meal", 64)] for x in (7, 10) for z in (5, 9)})
+    board(d, 6, 3, 2, "north", [
+        ["FLOWER FARM", "Push-button", "Makes: flowers", "(dyes)"],
+        ["BRING:", "bone meal,", "3 water", "buckets"],
+        ["SETUP:", "1. 1 water", "bucket in each", "west dispenser"],
+        ["2. Bone meal in", "the 4 low", "dispensers", "3. Press button"],
+        ["OUTPUT:", "barrel at the", "back right,", "inside"]])
+    label(d, 1, 3, 7, "east", ["WATER: 1 bucket", "in each of the", "3 dispensers", "behind you"])
+    label(d, 4, 3, 4, "east", ["BONE MEAL: 2", "dispensers in", "the floor of", "this ledge"])
+    label(d, 8, 3, 10, "south", ["BONE MEAL in", "the 2 low", "dispensers in", "this wall"])
+    label(d, 11, 3, 10, "south", ["OUTPUT", "flowers go in", "the barrel", "next to this"])
+    guide(d, 1, 2, 9, "east", "Flower Farm", [
+        "FLOWER FARM\n\nPush-button. Bone meal grows flowers on a grass bed, a water flush washes them into "
+        "hoppers. Makes the flowers of the biome it stands in (great for dyes).\n\nBring: bone meal, 3 water "
+        "buckets.",
+        "SETUP\n1. Put 1 water bucket in each of the 3 dispensers in the west wall (by the button).\n2. Put "
+        "bone meal in the 4 dispensers low in the side walls: 2 along the south aisle, 2 under the north "
+        "ledge (climb up from the east end).",
+        "USE\nPress 1: water ON - it flows over the grass, breaks the flowers and carries them to the "
+        "hoppers.\nPress 2: water OFF - the bone meal then grows new flowers on the dry grass.\nRepeat: "
+        "press, wait, press.",
+        "HOW IT WORKS\nThe water dispensers place or pick up their water on each press. The same pulse runs "
+        "through repeaters to the bone meal, so it comes after the water has drained. With water on, the bone "
+        "meal is not used.",
+        "TIPS\n- The 3 buckets stay in the dispensers: only bone meal is used up.\n- Wait a few seconds "
+        "between presses so the water can drain.\n- OUTPUT: the barrel by the south aisle."])
     d.farm_test(expect={"minecraft:dandelion": 3}, inputs=inputs, presses=[(2, 3, 4)], ticks=12000)
     return d
 
@@ -700,7 +929,6 @@ def villagercrops(pack, rel, L):
     d.set(15, 2, 11, "hay_block[axis=y]")
     d.set(15, 3, 11, "lantern[hanging=false,waterlogged=false]")
     d.set(6, 3, FZ1 - 1, SB)
-    d.sign(6, 3, FZ1 - 2, "north", ["Villager Farm", "Farmworks", "Bring:", "1 villager"], wood="spruce")
     controller(d, 8)
     for z in range(0, FZ1 - 1):
         d.set(7, 1, z, "gravel")
@@ -708,6 +936,31 @@ def villagercrops(pack, rel, L):
         d.set(14, 1, z, "gravel")
     for x in range(7, 15):
         d.set(x, 1, 2, "gravel")
+    for x in range(8, 12):                                  # notice board in the field wall (keeps the villager in)
+        d.set(x, 3, FZ1 - 1, PLANK)
+    board(d, 12, 3, FZ1 - 2, "north", [
+        ["VILLAGER FARM", "Automatic", "Makes: wheat,", "carrot, potato"],
+        ["BRING:", "1 villager", "(no job yet,", "or a farmer)"],
+        ["SETUP:", "1. Push it in", "(or by boat),", "shut the door"],
+        ["2. It takes the", "composter as", "its job: now", "a farmer"],
+        ["OUTPUT:", "barrel by the", "path, at the", "south-east end"]])
+    label(d, 7, 4, FZ1 - 2, "north", ["VILLAGER IN", "push or boat 1", "villager in", "here, shut door"])
+    label(d, 13, 3, 12, "east", ["OUTPUT", "barrel in the", "ground below"])
+    guide(d, 15, 2, 9, "west", "Villager Crop Farm", [
+        "VILLAGER CROP FARM\n\nA farmer villager harvests the ripe wheat, carrots and potatoes and plants "
+        "them again. Much of every harvest falls into hoppers under the field.\n\nBring: 1 adult villager "
+        "without a job (or a farmer).",
+        "SETUP\n1. Get the villager in through the door marked VILLAGER IN (push it, or use a boat or "
+        "minecart - villagers can't be leashed). Close the door.\n2. It takes the composter in the middle as "
+        "its job and becomes a farmer.",
+        "HOW IT WORKS\nThe field is farmland over hoppers. Crops the farmer breaks drop on the farmland and "
+        "the hoppers take many of them before it picks them up. It composts spare seeds; the bone meal drops "
+        "into the hopper below.",
+        "Everything runs east into the OUTPUT barrel in the ground by the path at the south-east corner.\n\n"
+        "Water under the two slabs keeps the farmland wet; crops need the open sky (light 9+).",
+        "TIPS\n- A villager that already has another job won't farm.\n- Don't break the composter.\n- Don't "
+        "roof the field.\n- Keep the door shut: villagers open wooden doors.\n- Stay nearby: crops only grow "
+        "in loaded chunks."])
     d.farm_test(expect={"minecraft:carrot": 8, "minecraft:potato": 4}, spawns=[("minecraft:villager", 4, 3, 8, 1)],
                 ticks=8000)
     return d
@@ -754,22 +1007,38 @@ def treefarm(pack, rel, L):
     for z in (6, 8):
         d.set(SX2, 3, z, "glass_pane")
     d.set(SX1, 3, 7, "glass_pane")
-    d.door(16, 2, SZ1, facing="north", wood="spruce")
+    d.door(15, 2, SZ1, facing="north", wood="spruce")      # west of the middle: the guide board takes x16..19
     d.set(18, 2, 9, "chest[facing=north,type=single,waterlogged=false]")
     d.set(18, 2, 5, barrel())
     d.set(18, 2, 7, "crafting_table")
     d.set(15, 2, 9, "oak_log[axis=y]")
-    d.set(15, 2, 5, "grindstone[face=floor,facing=north]")
+    d.set(16, 2, 5, "grindstone[face=floor,facing=north]")
     d.gable(SX1, SZ1, SX2, SZ2, 5, axis="z", stairs="spruce_stairs", ridge="spruce_slab", end=PLANK)
     lantern(d, 16, 4, 7)
     d.set(16, 5, 7, PLANK) if d.air(16, 5, 7) else None
-    d.sign(17, 3, SZ1 - 1, "north", ["Birch Grove", "Farmworks", "Bring: axe,", "birch saplings"], wood="spruce")
-    d.set(17, 3, SZ1, PLANK) if "glass" in d.get(17, 3, SZ1) else None
     controller(d, 10)
     for z in range(0, GZ1):
         d.set(7, 1, z, "gravel")
-        d.set(16, 1, z, "gravel")
-    for x in range(7, 17):
+        d.set(15, 1, z, "gravel")
+    for x in range(7, 16):
         d.set(x, 1, 1, "gravel")
+    board(d, 19, 3, SZ1 - 1, "north", [
+        ["BIRCH GROVE", "Chop by hand", "Makes: birch", "logs, saplings"],
+        ["BRING:", "an axe; spare", "birch saplings", "are a plus"],
+        ["USE: let trees", "grow, chop all", "logs, replant", "the saplings"],
+        ["OUTPUT: you", "chop it. Logs", "go in the", "barrel inside"]])
+    label(d, 18, 3, 5, "west", ["LOGS", "put chopped", "logs here"])
+    label(d, 18, 3, 9, "west", ["SAPLINGS", "keep spare", "saplings here"])
+    guide(d, 15, 2, 7, "east", "Birch Grove", [
+        "BIRCH GROVE\n\nNot a machine: a tree plot you chop by hand. 6 birch trees, each about 5-7 logs. A "
+        "sapling grows into a tree in roughly 15-20 minutes.\n\nBring: an axe. Spare birch saplings help.",
+        "USE\n1. Wait until the saplings are trees.\n2. Chop every log: the trunk is straight, all logs are "
+        "in reach from the ground or one step up.\n3. Pick up the saplings the leaves drop and plant one on "
+        "each dirt block again.",
+        "WHY BIRCH\nNo branches, no 2x2 needed, short trees: quick to chop and they never grow into each other. "
+        "The saplings are 4 blocks apart so the crowns don't block each other.",
+        "TIPS\n- Saplings need light 9+ and free space above them.\n- The lanterns keep mobs away at night "
+        "- leave them.\n- Plant only on the dirt blocks.\n- Logs go in the shed barrel, spare saplings in "
+        "the chest."])
     d.farm_test(expect={}, blocks=[(x, 2, z, "minecraft:birch_log") for (x, z) in saps], blocks_min=4, ticks=8000)
     return d

@@ -94,8 +94,8 @@ def shed(d, X1, Z1, X2, Z2, top, door_x, floor="smooth_stone", back_posts=True, 
         d.gable(X1, Z1, X2, Z2, top + 1, axis="x", end="spruce_planks")
 
 
-def approach(d, cx, Z1, sign_lines, x_sign=None):
-    """Controller on the north edge, gravel path to the door, lantern posts and the entrance sign."""
+def approach(d, cx, Z1, signs):
+    """Controller on the north edge, gravel path to the door, lantern posts and the entrance guide board."""
     for z in range(0, Z1):
         for x in (cx - 1, cx, cx + 1):
             d.set(x, 1, z, "gravel")
@@ -103,8 +103,19 @@ def approach(d, cx, Z1, sign_lines, x_sign=None):
     for x in (cx - 2, cx + 2):
         d.set(x, 2, Z1 - 1, FENCE)
         lantern(d, x, 3, Z1 - 1, hanging=False)
-    xs = x_sign if x_sign is not None else cx + 1
-    d.sign(xs, 3, Z1 - 1, "north", sign_lines, "spruce")
+    board(d, cx, Z1, signs)
+
+
+def board(d, cx, Z1, signs, y=4):
+    """Entrance guide board: 3-5 wall signs on the outside of the north wall over the door (y4, above the lantern
+    posts), read left to right = east -> west for a player on the path facing the wall."""
+    n = len(signs)
+    d.sign_board(cx + (2 if n >= 4 else 1), y, Z1 - 1, "north", "west", signs, wood="spruce")
+
+
+def label(d, x, y, z, facing, lines):
+    """Wall sign on the spot (solid block behind it, opposite `facing`)."""
+    d.sign(x, y, z, facing, lines, "spruce")
 
 
 def tie_beams(d, xs, z1, z2, y, lamps=True, soul=False):
@@ -154,7 +165,26 @@ def cobblegen(pack, rel, L):
     d.set(14, 2, 3, "crafting_table")
     d.set(14, 2, 4, "stonecutter[facing=west]")
     d.set(2, 2, 6, "barrel[facing=up,open=false]")
-    approach(d, cx, Z1, ["Cobblestone", "Generator", "Bring:", "a pickaxe"])
+    approach(d, cx, Z1, [["COBBLESTONE", "GENERATOR", "Player-run", "Makes: cobble"],
+                         ["BRING:", "a pickaxe", "(Efficiency", "is best)"],
+                         ["SETUP: none.", "Lava + water", "are built in.", "Check 3 windows"],
+                         ["HOW: stand in", "a niche, mine", "the block - it", "grows back"],
+                         ["OUTPUT:", "you mine it.", "Chests inside", "on the right"]])
+    for b in (4, 8, 12):                       # over each water window, between the two niches of a pair
+        label(d, b, 4, 6, "north", ["MINE HERE", "<- 2 blocks ->", "stand in niche", "regrows: 1.5 s"])
+    label(d, 2, 3, 3, "east", ["STORAGE", "cobblestone", "goes in these", "chests"])
+    d.guide_book(6, 2, 3, "east", "Cobblestone Generator", [
+        "COBBLESTONE\nGENERATOR\n\nMakes: cobblestone, as fast as you can mine it.\n\n6 generator blocks in "
+        "the back wall, one in each niche.\n\nPlayer-run: nothing is collected for you.",
+        "BRING\n\nA pickaxe (Efficiency and Unbreaking help).\n\nNothing else: the lava and the water are part "
+        "of the building.\n\nRate: a mined block grows back in 1.5 seconds.",
+        "SETUP\n\n1. Let the colony builder finish the shed.\n2. Look through the 3 small windows in the back "
+        "wall: each must show falling water.\n3. Done - stand in a niche and mine.",
+        "HOW IT WORKS\n\nBehind each block sits lava, next to it falls water. Mine the block: the lava flows in, "
+        "touches the water and turns into cobblestone. The water drops into a pit, so it never spills into your niche.",
+        "TIPS\n\n- Never break the glass or the stone around the lava and water.\n- No cobble in one pair? Its "
+        "window shows no water: the builder did not place it.\n- Stonecutter on the left of the door.",
+    ])
     # the test mines every generator cell every 40 ticks; each must regenerate (lava 30 ticks)
     d.farm_test(expect={}, ticks=1200, mine=[(x, y, z, "minecraft:cobblestone", 10) for (x, y, z) in GEN_CELLS],
                 blocks=[(b, 3, 8, "minecraft:water") for b in (4, 8, 12)] + [(g, 3, 7, "minecraft:air")
@@ -201,7 +231,28 @@ def stonegen(pack, rel, L):
     d.set(14, 2, 3, chest("west"))
     d.set(14, 2, 4, "crafting_table")
     d.set(14, 2, 5, "stonecutter[facing=west]")
-    approach(d, cx, Z1, ["Stone Generator", "Bring: Silk", "Touch pickaxe,", "furnace fuel"])
+    approach(d, cx, Z1, [["STONE", "GENERATOR", "Player-run", "Makes: stone"],
+                         ["BRING: a Silk", "Touch pickaxe", "(without it you", "get cobble)"],
+                         ["OPTIONAL: coal", "for the 2", "furnaces:", "smooth stone"],
+                         ["HOW: mine the", "stone through", "a window in", "the back wall"],
+                         ["OUTPUT:", "you mine it.", "Chests and", "furnaces inside"]])
+    for b in (4, 8, 12):
+        label(d, b, 4, 6, "north", ["MINE HERE", "<- 2 windows ->", "regrows in", "about 2 s"])
+    label(d, 2, 3, 3, "east", ["STORAGE", "stone goes in", "this chest"])
+    label(d, 2, 3, 5, "east", ["FURNACES", "stone -> smooth", "stone", "FUEL: coal"])
+    label(d, 14, 3, 3, "west", ["STORAGE", "spare chest"])
+    d.guide_book(6, 2, 3, "east", "Stone Generator", [
+        "STONE GENERATOR\n\nMakes: stone (not cobble), as fast as you can mine it.\n\n6 generator blocks "
+        "behind small windows in the back wall.\n\nPlayer-run: nothing is collected for you.",
+        "BRING\n\nA Silk Touch pickaxe: without it stone drops cobblestone.\n\nFor smooth stone: coal or other "
+        "fuel for the 2 furnaces by the door.\n\nRate: a block grows back in about 2 s.",
+        "SETUP\n\n1. Let the colony builder finish (it places the lava and water).\n2. Each window must show a "
+        "stone block; the water between a pair sits behind glass.\n3. Mine through the windows.",
+        "HOW IT WORKS\n\nAbove each block is lava, beside it a water source. Mine the block: water runs into the "
+        "gap and down a pit, then the lava flows down onto the water and turns into stone.",
+        "TIPS\n\n- Never break the glass or the blocks around the lava.\n- Mine only the block in the window, "
+        "not the floor under it.\n- Smooth stone: stone + fuel in a furnace.",
+    ])
     d.farm_test(expect={}, ticks=1200, mine=[(x, y, z, "minecraft:stone", 10) for (x, y, z) in GEN_CELLS],
                 blocks=[(g, 3, 7, "minecraft:air") for a in (3, 7, 11) for g in (a, a + 2)]
                 + [(b, 3, 8, "minecraft:water") for b in (4, 8, 12)])
@@ -242,7 +293,25 @@ def basaltgen(pack, rel, L):
     d.set(2, 2, 4, chest("east"))
     d.set(14, 2, 3, "stonecutter[facing=west]")
     d.set(14, 2, 4, "crafting_table")
-    approach(d, cx, Z1, ["Basalt", "Generator", "Bring:", "a pickaxe"])
+    approach(d, cx, Z1, [["BASALT", "GENERATOR", "Player-run", "Makes: basalt"],
+                         ["BRING:", "a pickaxe", "Works in any", "dimension"],
+                         ["HOW: stand in", "a niche, mine", "the block - it", "grows back"],
+                         ["OUTPUT:", "you mine it.", "Chests inside", "on the right"]])
+    for b in (4, 8, 12):
+        label(d, b, 4, 6, "north", ["MINE HERE", "<- 2 blocks ->", "stand in niche", "regrows: 1.5 s"])
+    label(d, 2, 3, 3, "east", ["STORAGE", "basalt goes in", "these chests"])
+    d.guide_book(6, 2, 3, "east", "Basalt Generator", [
+        "BASALT GENERATOR\n\nMakes: basalt, as fast as you can mine it.\n\n6 generator blocks, one in each "
+        "niche of the back wall.\n\nPlayer-run: nothing is collected for you.",
+        "BRING\n\nA pickaxe. Nothing else: the lava, soul soil and blue ice are part of the building.\n\n"
+        "Rate: a block grows back in about 1.5 s.\n\nWorks in the Overworld too.",
+        "SETUP\n\n1. Let the colony builder finish (it places the lava).\n2. Every niche must show a basalt "
+        "block, with blue ice between the two of a pair.\n3. Stand in a niche and mine.",
+        "HOW IT WORKS\n\nLava sits behind each block, soul soil under it and blue ice beside it. Lava that flows "
+        "over soul soil next to blue ice turns into basalt.",
+        "TIPS\n\n- Never mine the soul soil under the block or the blue ice: then it stops.\n- Never break the "
+        "walls around the lava.\n- Polished basalt: use the stonecutter.",
+    ])
     d.farm_test(expect={}, ticks=1200, mine=[(x, y, z, "minecraft:basalt", 10) for (x, y, z) in GEN_CELLS])
     return d
 
@@ -285,7 +354,25 @@ def lavafarm(pack, rel, L):
     d.set(12, 2, 6, chest("west"))
     d.tag(12, 2, 6, "farm_output")
     d.set(2, 2, 6, "barrel[facing=up,open=false]")
-    approach(d, cx, Z1, ["Lava Dripstone", "Farm", "Bring:", "buckets"])
+    approach(d, cx, Z1, [["LAVA FARM", "Dripstone", "Makes: lava", "in cauldrons"],
+                         ["BRING:", "empty buckets", "Nothing else:", "lava built in"],
+                         ["HOW: lava drips", "from the roof", "into the 10", "cauldrons"],
+                         ["SLOW: about", "20 min each.", "Stay nearby", "(chunk loaded)"],
+                         ["OUTPUT:", "full cauldrons", "inside: scoop", "with a bucket"]])
+    label(d, 5, 3, 3, "south", ["CAULDRONS", "Full = lava.", "Right-click", "with a bucket"])
+    label(d, 12, 3, 5, "west", ["STORAGE ->", "buckets and", "tools"])
+    d.guide_book(10, 2, 3, "west", "Lava Farm", [
+        "LAVA DRIPSTONE FARM\n\nMakes: lava. 10 cauldrons slowly fill with lava dripping from pointed "
+        "dripstone.\n\nRate: about one full cauldron every 20 minutes each, so ~1 bucket every 2 minutes in all.",
+        "BRING\n\nEmpty buckets. That's all: the lava sources sit sealed above the ceiling and are never used "
+        "up.\n\nGood fuel: 1 lava bucket smelts 100 items.",
+        "SETUP\n\n1. Let the colony builder finish (it places the lava over the ceiling).\n2. Check: a dripstone "
+        "tip hangs over every cauldron.\n3. Wait, then scoop the full cauldrons.",
+        "HOW IT WORKS\n\nA pointed dripstone hanging under a block with lava on top drips lava now and then. "
+        "The cauldron under the tip catches it and is full at once.",
+        "TIPS\n\n- It only works while you are nearby (the chunk must be loaded).\n- Never break the ceiling or "
+        "the dripstone.\n- An emptied cauldron fills again.",
+    ])
     # output is lava in cauldrons (blocks, collected by bucket): ~2300 ticks per cauldron at x10 random ticks
     d.farm_test(expect={}, ticks=12000, blocks=[(x, 2, z, "minecraft:lava_cauldron") for (x, z) in spots],
                 blocks_min=7)
@@ -315,6 +402,9 @@ def snowfarm(pack, rel, L):
             d.set(x, y, 5, "glass_pane")
     d.set(cx, 2, 5, AIR)
     d.door(cx, 2, 5, "south", "spruce")
+    for x in (cx - 1, cx + 1):                 # log door posts (still a full-height wall) to hang the labels on
+        for y in range(3, top + 1):
+            d.set(x, y, 5, logb())
     tie_beams(d, (4, 10), 6, 11, top, soul=True)
     lantern(d, cx, 4, 3, soul=True)
     d.set(cx, top, 3, logb("x"))
@@ -327,7 +417,26 @@ def snowfarm(pack, rel, L):
     d.set(12, 2, 3, "crafting_table")
     d.set(12, 2, 4, "barrel[facing=up,open=false]")
     d.set(12, 3, 4, "carved_pumpkin[facing=west]")
-    approach(d, cx, Z1, ["Snow Golem Yard", "Bring: 2 snow", "golems, shovel", "(no desert)"])
+    approach(d, cx, Z1, [["SNOW GOLEM", "YARD", "Player-run", "Makes: snow"],
+                         ["BRING: 2 snow", "golems. Build:", "2 snow blocks +", "carved pumpkin"],
+                         ["1. Golems into", "the back yard", "2. Close door", "3. Bring shovel"],
+                         ["Not in desert,", "savanna, bad-", "lands or Nether", "(golems melt)"],
+                         ["OUTPUT: shovel", "the snow in the", "yard. Chests", "by the door"]])
+    label(d, cx + 1, 3, 4, "north", ["GOLEMS IN HERE", "Build 2 golems", "in the yard,", "then close door"])
+    label(d, cx - 1, 3, 4, "north", ["HARVEST:", "walk the yard", "with a shovel", "-> snowballs"])
+    label(d, 2, 3, 3, "east", ["STORAGE", "snowballs and", "snow blocks"])
+    d.guide_book(10, 2, 3, "west", "Snow Golem Yard", [
+        "SNOW GOLEM YARD\n\nMakes: snow. Snow golems walking around the yard leave a thin layer of snow "
+        "behind them.\n\nPlayer-run: you shovel the snow yourself (snowballs).",
+        "BRING\n\n2 or more snow golems. To build one in the yard: 2 snow blocks stacked, a carved pumpkin on "
+        "top.\n\nA shovel to harvest: each snow layer gives 1 snowball.",
+        "SETUP\n\n1. Go through the glass door into the yard.\n2. Build the golems there (or lead them in on a "
+        "lead).\n3. Close the door behind you.\n4. Come back later with a shovel.",
+        "HOW IT WORKS\n\nA snow golem puts a snow layer on every free spot it steps on. The roof keeps the rain "
+        "off them and the dim soul lanterns keep the light low, so the snow does not melt.",
+        "TIPS\n\n- Golems melt in hot biomes: desert, savanna, badlands, Nether.\n- Needs the mobGriefing rule "
+        "on (the default).\n- 4 snowballs = 1 snow block.",
+    ])
     d.farm_test(expect={}, spawns=[("minecraft:snow_golem", 5, 2, 8, 1), ("minecraft:snow_golem", 9, 2, 9, 1)],
                 ticks=1200, blocks=[(x, 2, z, "minecraft:snow") for (x, z) in ((5, 8), (9, 9), (4, 8), (6, 8),
                                                                                 (8, 9), (10, 9))], blocks_min=2)
@@ -345,7 +454,7 @@ def icefarm(pack, rel, L):
     cx = 8
     # well house
     X1, Z1, X2, Z2, top = 4, 2, 12, 7, 5
-    shed(d, X1, Z1, X2, Z2, top, cx, floor="spruce_planks", windows_front=[(6, Z1), (10, Z1)],
+    shed(d, X1, Z1, X2, Z2, top, cx, floor="spruce_planks", windows_front=[(5, Z1), (11, Z1)],
          windows_side=[(X1, 4), (X2, 4)])
     for x in (7, 8):
         for z in (4, 5):
@@ -398,7 +507,27 @@ def icefarm(pack, rel, L):
     for (x, z) in ((2, 13), (14, 13)):
         d.set(x, 2, z, FENCE)
         lantern(d, x, 3, z, hanging=False, soul=True)
-    approach(d, cx, Z1, ["Ice Pond", "Snowy biomes", "Bring: Silk", "Touch, bucket"])
+    approach(d, cx, Z1, [["ICE POND", "Player-run", "Makes: ice"],
+                         ["BRING: a Silk", "Touch pickaxe", "and a water", "bucket"],
+                         ["SNOWY BIOMES", "ONLY: the", "ponds must", "freeze over"],
+                         ["1. Wait: ponds", "freeze over", "2. Mine the ice", "(Silk Touch)"],
+                         ["OUTPUT: ponds", "behind the", "house. Chests", "inside"]])
+    label(d, 7, 3, 3, "south", ["WATER WELL", "never runs dry:", "refill pond", "holes here"])
+    label(d, 11, 3, 3, "west", ["STORAGE", "ice and tools"])
+    label(d, 9, 3, Z2 + 1, "south", ["ICE PONDS", "Mine ice with", "SILK TOUCH:", "else it melts"])
+    label(d, 7, 3, Z2 + 1, "south", ["Hole in a pond?", "Fill it with a", "water bucket", "from the well"])
+    d.guide_book(5, 2, 3, "south", "Ice Pond", [
+        "ICE POND\n\nMakes: ice. Two ponds of water behind the house freeze over in cold weather.\n\n"
+        "Player-run: you mine the ice yourself.\n\nRate: depends on the biome - the colder, the faster.",
+        "BRING\n\nA Silk Touch pickaxe: ice mined without it turns back into water.\n\nA water bucket to "
+        "refill holes.\n\nBuild it ONLY in a snowy biome (snowy plains, snowy taiga, ice spikes...).",
+        "SETUP\n\n1. Let the colony builder finish: it places the water in both ponds and the well. Check "
+        "the ponds are full.\n2. Wait for the frost.\n3. Mine the ice from the walkway between the ponds.",
+        "HOW IT WORKS\n\nIn a cold biome still water open to the sky freezes into ice. The yard is lit only by "
+        "dim soul lanterns, because bright light stops water from freezing.",
+        "TIPS\n\n- No roof over the ponds and no torches next to them.\n- The well inside never freezes (it is "
+        "under the roof): fill your bucket there.\n- 9 ice = 1 packed ice.",
+    ])
     # the 2x2 well stays four sources (roofed: never freezes); pool cells stay water (or ice in snowy biomes)
     d.farm_test(expect={}, ticks=1200, blocks=[(x, 1, z, "minecraft:water") for x in (7, 8) for z in (4, 5)]
                 + [(x, 1, z, "minecraft:water") for x in (3, 8, 13) for z in (10, 16)], blocks_min=4)
@@ -446,7 +575,32 @@ def mudclay(pack, rel, L):
     d.set(12, 2, 4, chest("west"))
     d.set(12, 2, 6, "barrel[facing=up,open=false]")
     tie_beams(d, (5, 9), 3, 6, top)
-    approach(d, cx, Z1, ["Mud & Clay Works", "Bring: water", "bottles, dirt"])
+    approach(d, cx, Z1, [["MUD & CLAY", "WORKS", "Player-run", "Makes: clay"],
+                         ["BRING: glass", "bottles (fill", "at the basin)", "and dirt"],
+                         ["1. Water bottle", "into each", "dispenser", "2. Press button"],
+                         ["3. Mud dries to", "clay (minutes)", "4. Mine clay,", "put new dirt"],
+                         ["OUTPUT: clay", "in the 5 wall", "niches: mine it", "(4 clay balls)"]])
+    # between the niches, on the mud-brick piers (the buttons stay free)
+    label(d, 4, 4, 7, "north", ["INPUT above:", "water bottles", "in dispenser,", "press button"])
+    label(d, 6, 4, 7, "north", ["<- NICHES ->", "dirt -> mud ->", "clay. Mine the", "clay by hand"])
+    label(d, 8, 4, 7, "north", ["NEW ROUND:", "put a dirt", "block back in,", "press again"])
+    label(d, 10, 4, 7, "north", ["Empty bottles", "stay in the", "dispenser:", "refill them"])
+    label(d, 2, 3, 3, "east", ["WATER BASIN", "fill glass", "bottles here", "(never empties)"])
+    label(d, 12, 3, 3, "west", ["STORAGE", "clay, dirt and", "bottles"])
+    d.guide_book(10, 2, 3, "west", "Mud and Clay Works", [
+        "MUD & CLAY WORKS\n\nMakes: clay blocks (4 clay balls each) from dirt and water, in 5 niches in the "
+        "back wall.\n\nPlayer-run: you load, press and mine.\n\nRate: a niche dries in a few minutes.",
+        "BRING\n\nGlass bottles: fill them at the water basin by the door (it never runs dry).\n\nDirt "
+        "blocks: one per clay block (coarse or rooted dirt work too).",
+        "SETUP\n\n1. Put water bottles into the 5 dispensers above the niches.\n2. Press each button: the dirt "
+        "turns into mud.\n3. Wait until the mud has turned into clay.",
+        "4. Mine the clay (by hand or with a shovel).\n5. Place a new dirt block in the empty niche.\n6. Press "
+        "the button again.\n\nThe empty bottle stays in the dispenser: take it out and refill it at the basin.",
+        "HOW IT WORKS\n\nA water bottle splashed on dirt makes mud. The mud sits on a block with a pointed "
+        "dripstone under it: the dripstone drains the mud and it dries into clay.",
+        "TIPS\n\n- Never break the dripstone tips under the niches.\n- It only dries while you are nearby "
+        "(chunk loaded).\n- Clay balls: smelt into bricks.",
+    ])
     # the test presses the buttons (dirt -> mud), the dripstone then dries the mud into clay
     d.farm_test(expect={}, ticks=4000, inputs={(x, 5, 8): [("minecraft:potion", 1)] for x in (3, 5, 7, 9, 11)},
                 presses=[(x, 5, 7) for x in (3, 5, 7, 9, 11)],
@@ -497,7 +651,28 @@ def concretestation(pack, rel, L):
     d.set(7, 2, 9, "crafting_table")
     tie_beams(d, (7,), 3, 9, top)
     lantern(d, 7, top - 1, 3)
-    approach(d, cx, Z1, ["Concrete", "Station", "Bring: concrete", "powder, pickaxe"])
+    approach(d, cx, Z1, [["CONCRETE", "STATION", "Player-run", "Makes: concrete"],
+                         ["BRING:", "concrete powder", "(any colour)", "and a pickaxe"],
+                         ["1. Place powder", "on a pedestal", "by the water", "-> concrete"],
+                         ["2. Mine it", "3. Place the", "next powder.", "Repeat!"],
+                         ["OUTPUT:", "you mine it.", "Chests on both", "sides inside"]])
+    for fx in (4, 10):                         # on the kiosk's front corner posts
+        label(d, fx - 1, 3, 4, "north", ["PEDESTALS", "Put powder on", "the 4 stones", "by the water"])
+        label(d, fx + 1, 3, 4, "north", ["It hardens at", "once. Mine it", "with a pickaxe", "and go again"])
+    label(d, 2, 3, 3, "east", ["POWDER", "keep your", "powder here"])
+    label(d, 12, 3, 3, "west", ["OUTPUT", "keep finished", "concrete here"])
+    d.guide_book(9, 2, 3, "west", "Concrete Station", [
+        "CONCRETE STATION\n\nMakes: concrete of any colour from concrete powder.\n\nTwo water fountains with "
+        "4 stone pedestals each.\n\nPlayer-run: you place and mine.",
+        "BRING\n\nConcrete powder (craft: 4 sand + 4 gravel + 1 dye).\nA pickaxe.\n\nRate: as fast as you "
+        "can place and mine - about 1 block a second.",
+        "SETUP\n\n1. Let the colony builder finish: it places the water in both fountain tops. Water must fall "
+        "into each pit.\n2. Place powder on a pedestal next to the falling water.",
+        "3. It turns into concrete at once.\n4. Mine it, place the next one.\n\nFaster: fill all 8 pedestals, "
+        "then mine them all.",
+        "HOW IT WORKS\n\nConcrete powder that touches water hardens. The water falls from a sealed source into a "
+        "small pit, so it never spreads onto the floor.\n\nTIP: never break the stone caps on top.",
+    ])
     # water columns stand (falling water in both column cells and the pit), pedestal cells stay dry
     d.farm_test(expect={}, ticks=1200,
                 blocks=[(fx, y, 6, "minecraft:water") for fx in (4, 10) for y in (2, 3, 4, 5)]

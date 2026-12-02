@@ -22,6 +22,58 @@ FENCE = "spruce_fence[east=false,north=false,south=false,waterlogged=false,west=
 DUST = "redstone_wire[east=side,north=side,power=0,south=side,west=side]"
 
 
+# ------------------------------------------------------------------------------------------------- player guides
+# Entrance guide board, labels on the spot and a lectern guide book (shared with farms_animals2 / farms_xp).
+# The helpers check what the farms depend on: a sign goes only into an air cell, with a solid full block behind it.
+_SOFT = ("air", "pane", "fence", "lantern", "door", "sign", "rail", "torch", "hopper", "chest", "slab", "stairs",
+         "wall", "bars", "carpet", "water", "lava", "button", "lever", "redstone_wire", "repeater", "comparator",
+         "campfire", "bed", "ladder", "composter", "cauldron", "lectern", "pressure_plate", "lily", "carrots",
+         "potatoes", "bush", "poppy", "dandelion", "cornflower", "allium", "daisy", "bluet", "orchid")
+_STEP = {"north": (0, -1), "south": (0, 1), "east": (1, 0), "west": (-1, 0)}
+
+
+def _name(state):
+    return state.split("[")[0].split(":")[-1]
+
+
+def _check_sign(d, x, y, z, facing, lines):
+    if d.get(x, y, z) != AIR:
+        raise ValueError(f"{d.rel}: sign at {(x, y, z)} would replace {d.get(x, y, z)}")
+    dx, dz = _STEP[facing]
+    back = _name(d.get(x - dx, y, z - dz))
+    if any(k in back for k in _SOFT):
+        raise ValueError(f"{d.rel}: sign at {(x, y, z)} facing {facing} has no solid block behind it ({back})")
+    if len(lines) > 4 or any(len(t) > 15 for t in lines):
+        raise ValueError(f"{d.rel}: sign text too long {lines}")
+
+
+def label(d, x, y, z, facing, lines, wood="spruce"):
+    """A wall sign at an interaction spot (input, output, slot, lever, AFK spot...)."""
+    _check_sign(d, x, y, z, facing, lines)
+    d.sign(x, y, z, facing, lines, wood)
+
+
+def board(d, x, y, z, facing, signs, wood="spruce"):
+    """Entrance guide board: wall signs read LEFT TO RIGHT as the reader (looking at their front) sees them."""
+    along = {"north": "west", "south": "east", "east": "north", "west": "south"}[facing]
+    sx, sz = _STEP[along]
+    for i, lines in enumerate(signs):
+        _check_sign(d, x + sx * i, y, z + sz * i, facing, lines)
+    d.sign_board(x, y, z, facing, along, signs, wood=wood)
+
+
+def guide(d, x, y, z, facing, title, pages):
+    """Lectern with the full guide book; the reader stands on the `facing` side."""
+    import textwrap
+    if d.get(x, y, z) != AIR or any(k in _name(d.get(x, y - 1, z)) for k in _SOFT):
+        raise ValueError(f"{d.rel}: lectern at {(x, y, z)} needs an air cell on a solid floor")
+    long_ = [(i + 1, n) for i, p in enumerate(pages)
+             if (n := sum(max(1, len(textwrap.wrap(par, 19))) for par in p.split("\n"))) > 14]
+    if long_ or not 3 <= len(pages) <= 6:
+        raise ValueError(f"{d.rel}: guide pages too long (page, lines): {long_} / {len(pages)} pages")
+    d.guide_book(x, y, z, facing, title, pages)
+
+
 def logb(axis="y"):
     return f"{LOG}[axis={axis}]"
 
@@ -94,8 +146,9 @@ def barn(d, X1, Z1, X2, Z2, top, door_x, floor="spruce_planks", roof=True, roof_
         d.gable(X1, Z1, X2, Z2, roof_y or top + 1, axis="x", end="spruce_planks")
 
 
-def approach(d, cx, Z1, sign_lines, x_sign=None):
-    """Controller on the north edge, gravel path to the door, lantern posts and the entrance sign."""
+def approach(d, cx, Z1, signs):
+    """Controller on the north edge, gravel path to the door, lantern posts and the entrance guide board on the
+    barn front east of the door (window panes behind the board are walled up)."""
     for z in range(0, Z1):
         for x in (cx - 1, cx, cx + 1):
             d.set(x, 1, z, "gravel")
@@ -103,8 +156,12 @@ def approach(d, cx, Z1, sign_lines, x_sign=None):
     for x in (cx - 2, cx + 2):
         d.set(x, 2, Z1 - 1, FENCE)
         lantern(d, x, 3, Z1 - 1, hanging=False)
-    xs = x_sign if x_sign is not None else cx + 1
-    d.sign(xs, 3, Z1 - 1, "north", sign_lines, "spruce")
+    x0 = cx + 2 + len(signs)                      # facing north the board reads east -> west
+    for x in range(cx + 3, x0 + 1):
+        for y in (3, 4):
+            if "pane" in d.get(x, y, Z1):
+                d.set(x, y, Z1, CB)
+    board(d, x0, 3, Z1 - 1, "north", signs)
 
 
 # ================================================================================================ wool
@@ -190,7 +247,37 @@ def woolfarm(pack, rel, L):
     d.set(2, 2, 3, "crafting_table")
     d.set(14, 2, 3, "barrel[facing=up,open=false]")
     d.set(14, 2, 4, "hay_block[axis=y]")
-    approach(d, cx, Z1, ["Wool Farm", "Bring: 4 sheep,", "4 hopper carts,", "4 shears"])
+    approach(d, cx, Z1, [
+        ["WOOL FARM", "Automatic", "Makes: wool", "(sheep colour)"],
+        ["BRING:", "4 sheep", "4 hopper carts", "4 shears"],
+        ["SETUP:", "1. Hopper carts", "in the 4 low", "slots (front)"],
+        ["2. 1 sheep per", "glass stall", "3. Shears: the", "back dispensers"],
+        ["OUTPUT:", "Chest inside", "on the right,", "by the machine"]])
+    # labels on the spot
+    for c in cells:
+        label(d, c, 4, 5, "north", ["Place hopper", "minecart on", "the rail in the", "slot below"])
+    label(d, 4, 5, 5, "north", ["SHEEP: 1 per", "stall. Break a", "front glass,", "lead sheep in"])
+    for x in (6, 10):
+        label(d, x, 6, 9, "south", ["SHEARS: 1 in", "each dispenser", "(behind the", "redstone dust)"])
+    label(d, 3, 3, 7, "north", ["OUTPUT:", "wool", "(chest below)"])
+    label(d, 2, 3, 9, "east", ["Spare shears", "and carts"])
+    guide(d, 10, 2, 3, "south", "Wool Farm Guide", [
+        "WOOL FARM\n\nMakes wool, fully automatic once set up. Each sheep gives 1-3 wool roughly every "
+        "minute or two (every time it eats the grass under it).\n\n4 stalls, 1 sheep in each.",
+        "BRING\n- 4 sheep (the wool keeps the sheep's colour; dye a sheep to change it)\n- 4 hopper "
+        "minecarts\n- 4 shears\n\nSpare shears and carts can wait in the chest by the stairs.",
+        "SETUP 1/2\n1. Put a hopper minecart on each rail: the rails are in the low slot in the "
+        "machine front, one under each stall.\n2. Put one sheep into each stall: break a front "
+        "glass, lead the sheep in, put the glass back.",
+        "SETUP 2/2\n3. Take the stairs on the left up to the back gallery and put shears into each of "
+        "the 4 dispensers (behind the redstone dust).\n\nDone. The wool goes to the chest on the right "
+        "side of the machine.",
+        "HOW IT WORKS\nA sheep eats the grass under it and its wool grows back. An observer sees the "
+        "grass turn to dirt and fires the dispenser, which shears the sheep. The hopper cart under the "
+        "grass pulls the wool down into the hopper line.",
+        "TIPS\n- Shears wear out: refill the dispensers now and then.\n- Keep the lanterns: the dirt "
+        "only turns back to grass in the light.\n- One sheep per stall.\n- The farm only runs while "
+        "its chunk is loaded."])
     d.farm_test(expect={"minecraft:white_wool": 4}, ticks=10000,
                 inputs={(c, 5, 8): [("minecraft:shears", 1)] for c in cells},
                 spawns=[("minecraft:sheep", c, 5, 7, 1) for c in cells]
@@ -303,7 +390,30 @@ def chickencooker(pack, rel, L):
     for x in (5, 11):
         for z in range(Z1 + 1, Z2):
             d.set(x, top, z, logb("z"))
-    approach(d, cx, Z1, ["Chicken Cooker", "Bring: 10+ hens,", "1 hopper cart", "(rail at back)"])
+    approach(d, cx, Z1, [
+        ["CHICKEN COOKER", "Automatic", "Makes: cooked", "chicken"],
+        ["BRING:", "10+ chickens", "1 hopper", "minecart"],
+        ["SETUP:", "1. Chickens in", "the upper pen", "(balcony gate)"],
+        ["2. Hopper cart", "on the rail by", "the lava (low", "slot, east)"],
+        ["OUTPUT:", "Chest in the", "narrow aisle", "right of cooker"]])
+    label(d, cx - 1, 6, 3, "north", ["PUT CHICKENS", "IN through this", "gate (seeds", "lure them)"])
+    label(d, cx + 2, 3, 7, "east", ["HOPPER CART:", "put it on the", "rail in the low", "slot (left)"])
+    label(d, cx - 2, 3, 8, "west", ["OUTPUT:", "cooked chicken", "and feathers", "(chest below)"])
+    guide(d, 4, 2, 10, "north", "Chicken Cooker Guide", [
+        "CHICKEN COOKER\n\nMakes cooked chicken and feathers, automatic. Hens lay eggs, a dispenser "
+        "throws them, 1 egg in 8 hatches, and each chick is cooked when it grows up.\nFirst chicken "
+        "after ~20 min.",
+        "BRING\n- 10 or more chickens (more hens = more eggs)\n- 1 hopper minecart\n\nOptional: seeds "
+        "to lure the chickens up the stairs.",
+        "SETUP\n1. Take the stairs (left) to the balcony; lead the chickens into the pen through the "
+        "gate.\n2. In the aisle left of the cooker put the hopper minecart on the rail in the low "
+        "slot (sign).",
+        "HOW IT WORKS\nThe pen floor is hoppers: eggs go into the dispenser. A redstone clock fires it "
+        "every 2 s. Chicks live under a lava block above a slab; a grown chicken reaches into the lava "
+        "and cooks. The cart pulls the drops through the slab.",
+        "TIPS\n- The builder places the lava: check it is there before you start.\n- Never remove "
+        "the slab under the lava.\n- Some drops still burn.\n- Chicks only grow while the chunk is "
+        "loaded."])
     # the real cycle: 64 eggs are thrown (~8 chicks hatch), the chicks grow up in 24000 ticks and are cooked
     d.farm_test(expect={"minecraft:cooked_chicken": 2}, ticks=25500,
                 inputs={(cx, 5, 6): [("minecraft:egg", 64)]},
@@ -379,7 +489,27 @@ def cowbreeder(pack, rel, L):
             d.set(x, top, z, logb("z"))
     for (x, z) in ((5, 6), (13, 6), (9, 12), (9, 6)):
         lantern(d, x, top - 1, z)
-    approach(d, cx, Z1, ["Cow Breeder", "Bring: 2+ cows", "and wheat to", "breed them"])
+    approach(d, cx, Z1, [
+        ["COW BREEDER", "You breed, it", "harvests. Makes", "beef, leather"],
+        ["BRING:", "2+ cows", "wheat", "(fuel: smoker)"],
+        ["SETUP:", "1. Lead cows up", "the back stairs", "into the pen"],
+        ["2. Feed them", "wheat. Calves", "crawl into the", "low stalls"],
+        ["OUTPUT:", "Chest in the", "back aisle", "(west end)"]])
+    label(d, 16, 4, 3, "south", ["COWS: up these", "stairs, in at", "the pen gate.", "Breed: wheat"])
+    label(d, 4, 3, 9, "south", ["OUTPUT: raw", "beef, leather", "(smoker beside", "it: cook beef)"])
+    guide(d, 7, 2, 12, "north", "Cow Breeder Guide", [
+        "COW BREEDER\n\nSemi-automatic: YOU breed the cows with wheat, the stalls do the rest. Makes "
+        "raw beef and leather (cook the beef in the smoker by the chest).",
+        "BRING\n- 2 or more cows (lead them)\n- wheat to breed them\n- fuel for the smoker\n\nNo carts "
+        "or tools needed.",
+        "SETUP\n1. Walk round to the back aisle and up the stairs on the east side to the deck.\n2. "
+        "Lead the cows through the pen gate.\n3. Feed two cows wheat: a calf is born. Repeat every "
+        "5 minutes.",
+        "HOW IT WORKS\nThe pen has 4 low alcoves (1 block high) on its back side. Calves wander in, "
+        "adults don't fit. When a calf grows up inside, it has no room and dies. The drops fall into "
+        "the hoppers below and run to the chest.",
+        "TIPS\n- Keep 2 adults in the pen to breed.\n- Don't put a lava blade in here: the drops "
+        "would burn.\n- Calves need 20 min to grow up; the chunk must stay loaded."])
     # the test puts a grown cow into each alcove (as if a calf had grown up there)
     d.farm_test(expect={"minecraft:beef": 5, "minecraft:leather": 1}, ticks=1500,
                 spawns=[("minecraft:cow", c, 5, 9, 1) for c in stalls] + [("minecraft:cow", 7, 5, 6, 2)])
@@ -476,7 +606,34 @@ def honeyfarm(pack, rel, L):
         for x in (8, 9, 10):
             d.set(x, 1, z, "gravel")
     d.hut(cx, 1, 0)
-    d.sign(cx + 2, 3, 1, "north", ["Honey Farm", "Bring: 9 bees", "via silk nest,", "3 shears"], "spruce")
+    # entrance guide board: a planked stretch of the garden wall right of the gate
+    for x in range(12, 17):
+        d.set(x, 2, 2, "mossy_stone_bricks")
+        d.set(x, 3, 2, "spruce_planks")
+        d.set(x, 4, 2, slab("spruce"))
+    board(d, 16, 3, 1, "north", [
+        ["HONEY FARM", "Automatic", "Makes:", "honeycomb"],
+        ["BRING:", "9 bees (3 per", "hive)", "3 shears"],
+        ["SETUP:", "1. Lure bees in", "with a flower:", "they move in"],
+        ["2. Put shears", "in the 3", "dispensers in", "the honey house"],
+        ["OUTPUT:", "Chest in the", "honey house,", "west end"]])
+    d.set(3, 3, 10, "glass")                          # (a chest only opens under a non-solid block)
+    for a in hives:
+        label(d, a, 3, 12, "south", ["SHEARS: 1 in", "the dispenser", "above"])
+    label(d, 3, 3, 11, "south", ["OUTPUT:", "honeycomb", "(chest below)"])
+    guide(d, 13, 2, 14, "north", "Honey Farm Guide", [
+        "HONEY FARM\n\nMakes honeycomb, automatic: 3 combs each time a hive is full. With 3 bees per "
+        "hive and flowers right outside, a hive fills in a few minutes.",
+        "BRING\n- 9 bees (3 per hive)\n- 3 shears\n\nBees follow you while you hold a flower: lure "
+        "them into the garden.",
+        "SETUP\n1. Lure the bees into the flower garden. Bees without a home move into the free hives "
+        "in the house wall.\n2. Inside the house put one shears into each of the 3 dispensers "
+        "behind the hives (signs).",
+        "HOW IT WORKS\nAn observer watches each hive. When the honey level changes it fires the "
+        "dispenser; shears only work on a full hive, which then drops 3 honeycomb. The comb falls into "
+        "hoppers and runs to the chest.",
+        "TIPS\n- No player is involved, so the bees never get angry.\n- Keep the flowers: bees need "
+        "them to make honey.\n- Refill the shears now and then.\n- Rain and night keep bees home."])
     d.farm_test(expect={"minecraft:honeycomb": 3}, ticks=11000,
                 inputs={(a, 4, 11): [("minecraft:shears", 1)] for a in hives},
                 spawns=[("minecraft:bee", a, 4, 6, 3) for a in hives])
@@ -534,7 +691,28 @@ def goatfarm(pack, rel, L):
             d.set(x, top, z, logb("z"))
     for (x, z) in ((5, 8), (13, 8), (9, 8), (9, 13), (5, 13), (13, 13), (9, 3)):
         lantern(d, x, top - 1, z)
-    approach(d, cx, Z1, ["Goat Barn", "Bring: goats,", "wheat, bucket;", "stand by logs"])
+    approach(d, cx, Z1, [
+        ["GOAT BARN", "Player-run", "Makes: goat", "horns, milk"],
+        ["BRING:", "2+ goats", "wheat (breed)", "bucket (milk)"],
+        ["SETUP:", "1. Lead goats", "into the pen", "(inner door)"],
+        ["2. Stand by the", "log wall. Step", "aside when a", "goat charges"],
+        ["OUTPUT: horns", "go to the chest", "at the west end", "of the hoppers"]])
+    label(d, cx - 1, 3, 4, "north", ["GOATS IN", "through this", "door (on a", "lead)"])
+    label(d, cx, 3, 11, "north", ["STAND HERE,", "back to logs.", "Step aside when", "a goat charges"])
+    d.set(2, 2, 12, SB)
+    label(d, 2, 2, 11, "north", ["OUTPUT:", "goat horns", "(chest below)"])
+    guide(d, 6, 2, 3, "south", "Goat Barn Guide", [
+        "GOAT BARN\n\nPLAYER-RUN: nothing here works without you. Makes goat horns (when a goat rams "
+        "the log wall) and milk (bucket on a goat).",
+        "BRING\n- 2 or more goats (on a lead)\n- wheat to breed them\n- a bucket for milk",
+        "SETUP\n1. Lead the goats through the inner door into the pen.\n2. Stand on the hopper line "
+        "with your back to the log wall (sign).\n3. When a goat charges, step aside: it hits the "
+        "logs and drops a horn onto the hoppers.",
+        "HOW IT WORKS\nGoats ram a target 4-7 blocks away. If you dodge, the goat hits the oak logs "
+        "and loses a horn. The hoppers carry it to the chest at the west end.",
+        "TIPS\n- Each goat has only 2 horns: breed more goats for more horns.\n- Goats jump high: "
+        "that's why the pen has a wall and a door, not a fence.\n- Screaming goats give other horn "
+        "sounds."])
     # nothing is produced without the player (see above): the test checks the goats live in the pen without
     # breaking it (ramming wall and collection line intact)
     d.farm_test(expect={}, ticks=2400, spawns=[("minecraft:goat", 9, 2, 8, 4)],
@@ -614,7 +792,32 @@ def turtlefarm(pack, rel, L):
         for x in (cx - 1, cx, cx + 1):
             d.set(x, 1, z, "gravel")
     d.hut(cx, 1, 0)
-    d.sign(cx + 1, 2, 3, "north", ["Turtle Beach", "Bring: 2 turtles", "+ seagrass; pick", "up the scutes"], "spruce")
+    # entrance guide board on a little notice board right of the path
+    for x in (11, 15):
+        d.set(x, 2, 3, logb("y"))
+    for x in range(11, 16):
+        d.set(x, 3, 3, "spruce_planks")
+        d.set(x, 4, 3, slab("spruce"))
+    board(d, 15, 3, 2, "north", [
+        ["TURTLE BEACH", "Player-run", "Makes: turtle", "scutes, eggs"],
+        ["BRING:", "turtle eggs", "(silk touch) or", "2 turtles"],
+        ["SETUP:", "1. Hatch eggs", "on this sand:", "it's then home"],
+        ["2. Grown up?", "Feed 2 turtles", "seagrass: they", "lay eggs here"],
+        ["OUTPUT:", "Scutes drop as", "babies grow up:", "pick them up"]])
+    label(d, 3, 3, 5, "east", ["SCUTES: pick", "them up on the", "beach, store", "them here"])
+    label(d, 4, 3, 5, "west", ["SEAGRASS", "(to breed the", "turtles) in", "this barrel"])
+    guide(d, 5, 2, 6, "east", "Turtle Beach Guide", [
+        "TURTLE BEACH\n\nPLAYER-RUN: nothing is collected automatically. Makes turtle scutes (for "
+        "turtle helmets and potions) and turtle eggs.",
+        "BRING\n- turtle eggs (mine them with silk touch) or 2 turtles\n- seagrass to breed them",
+        "SETUP\n1. Place the eggs on the sand and let them hatch (fastest at night): a turtle "
+        "always returns to the beach where it hatched.\n2. When grown, feed 2 turtles seagrass: "
+        "one comes back and lays 1-4 eggs here.",
+        "OUTPUT\nEach baby turtle drops 1 scute when it grows up (about 20 min). Pick the scutes up on "
+        "the beach or in the pool and keep them in the chest in the beach hut.",
+        "TIPS\n- Turtles brought from elsewhere lay their eggs at THEIR home beach: hatch them here.\n"
+        "- Don't walk on the eggs.\n- The lanterns keep zombies away (they trample eggs).\n- The "
+        "builder fills the pool: check it."])
     d.set(cx + 1, 2, 4, SB)
     lantern(d, cx + 1, 3, 4, hanging=False)
     # the turtles live on the beach and in the pool; the pool stays sources, the beach stays sand

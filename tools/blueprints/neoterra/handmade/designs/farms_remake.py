@@ -115,8 +115,8 @@ def shed(d, X1, Z1, X2, Z2, top, door_x, floor="smooth_stone", posts_every=4, ro
         d.gable(X1, Z1, X2, Z2, roof_y or top + 1, axis="x", end="spruce_planks")
 
 
-def approach(d, cx, Z1, lines, x_sign=None, z_path=0):
-    """Controller on the north edge, gravel path to the door, lantern posts and the entrance sign."""
+def approach(d, cx, Z1, signs, z_path=0):
+    """Controller on the north edge, gravel path to the door, lantern posts and the entrance guide board."""
     for z in range(z_path, Z1):
         for x in (cx - 1, cx, cx + 1):
             d.set(x, 1, z, "gravel")
@@ -124,8 +124,19 @@ def approach(d, cx, Z1, lines, x_sign=None, z_path=0):
     for x in (cx - 2, cx + 2):
         d.set(x, 2, Z1 - 1, FENCE)
         lantern(d, x, 3, Z1 - 1, hanging=False)
-    xs = x_sign if x_sign is not None else cx + 1
-    d.sign(xs, 3, Z1 - 1, "north", lines, "spruce")
+    board(d, cx, Z1, signs)
+
+
+def board(d, cx, Z1, signs, y=4):
+    """Entrance guide board: 3-5 wall signs on the outside of the north wall over the door (y4, above the lantern
+    posts), read left to right = east -> west for a player on the path facing the wall."""
+    n = len(signs)
+    d.sign_board(cx + (2 if n >= 4 else 1), y, Z1 - 1, "north", "west", signs, wood="spruce")
+
+
+def label(d, x, y, z, facing, lines):
+    """Wall sign on the spot (solid block behind it, opposite `facing`)."""
+    d.sign(x, y, z, facing, lines, "spruce")
 
 
 def tie_beams(d, xs, z1, z2, y, lamps_z=None):
@@ -185,7 +196,7 @@ def loading_steps(d, x, zF, yF, wood="spruce"):
         k += 1
 
 
-def bank_hall(d, n, lines, block, fuel, chimney=True, x0=3, extra_w=0):
+def bank_hall(d, n, signs, block, fuel, chimney=True, x0=3, extra_w=0, food="raw food", made="cooked food"):
     """Workshop around a bank: walls X 1..x0+n+2(+extra_w), Z 2..8; bank at z=6 (fuel row z=7), loading steps
     at x0-1 up to a landing beside the input / fuel chests, output chest at the east end of the bank."""
     X1, Z1, X2, Z2 = 1, 2, x0 + n + 2 + extra_w, 8
@@ -214,7 +225,15 @@ def bank_hall(d, n, lines, block, fuel, chimney=True, x0=3, extra_w=0):
         for y in range(top + 1, top + 6):
             d.set(xc, y, Z2, "bricks")
         d.set(xc, top + 6, Z2, "campfire[facing=north,lit=true,signal_fire=false,waterlogged=false]")
-    approach(d, cx, Z1, lines)
+    approach(d, cx, Z1, signs)
+    # labels: foot of the steps (west wall), over the input chest (on the tie beam), over the fuel chest (the sign
+    # replaces the hearth-wall cobble there: a chest under a full block cannot be opened), at the output chest
+    label(d, 2, 4, 3, "east", ["STEPS UP to", "the INPUT and", "FUEL chests"] if fuel else
+          ["STEPS UP to", "the INPUT", "chest"])
+    label(d, x0, yF + 4, zF, "west", ["INPUT v", f"{food} in", "this chest"])
+    if fuel:
+        label(d, x0, yF + 3, zF + 1, "west", ["FUEL v", "coal/charcoal", "in this chest"])
+    label(d, X2 - 1, 3, zF, "west", ["OUTPUT", f"{made} in", "the chest at", "the line's end"])
     return cin, cf, cout, (X1, Z1, X2, Z2)
 
 
@@ -226,13 +245,29 @@ def autokitchen(pack, rel, L):
     cooked food collects in the chest at the east end. Smokers cook any raw meat / fish / potato / kelp in 5 s."""
     d = Design(pack, rel, size=(13, 16, 10), gy=1, paving="grass_block")
     cin, cf, cout, (X1, Z1, X2, Z2) = bank_hall(
-        d, 6, ["Auto Kitchen", "raw food: top", "fuel: back chest", "Bring: food+fuel"],
+        d, 6, [["AUTO KITCHEN", "Automatic", "Cooks food in", "6 smokers"],
+               ["BRING: raw", "meat, fish,", "potatoes, kelp", "+ coal (fuel)"],
+               ["1. Up the steps", "(right side)", "2. Raw food in", "the top chest"],
+               ["3. Fuel in the", "chest behind", "it (coal,", "charcoal...)"],
+               ["OUTPUT: chest", "at the end of", "the smokers", "(left side)"]],
         "smoker[facing=north,lit=false]", True)
     # kitchen dressing: barrels, cauldron sink, crafting table, hanging lanterns
     d.set(X2 - 1, 2, 3, "crafting_table")
     d.set(X2 - 1, 2, 4, barrel("up"))
     d.set(X2 - 1, 3, 4, "potted_fern")
     d.set(X1 + 1, 2, 3, "cauldron")
+    d.guide_book(8, 2, 3, "west", "Auto Kitchen", [
+        "AUTO KITCHEN\n\nCooks raw food in 6 smokers at once, automatically.\n\nRate: a smoker cooks 1 item "
+        "in 5 s, so up to ~70 items a minute.",
+        "BRING\n\nRaw food: beef, pork, mutton, chicken, rabbit, cod, salmon, potatoes, kelp.\n\nFuel: coal "
+        "or charcoal (1 coal = 8 items in a smoker).",
+        "SETUP\n\n1. Climb the steps on the right of the door to the landing.\n2. Raw food into the top chest."
+        "\n3. Fuel into the chest just behind it.\n4. Take the food from the chest at the left end of the line.",
+        "HOW IT WORKS\n\nHoppers carry the food along the top of the smokers and drop it in; a second hopper "
+        "line feeds fuel from behind. Hoppers under the smokers pull the cooked food out into the output chest.",
+        "TIPS\n\n- No fuel in the food chest: it would block the smokers' food slots.\n- Only food a smoker "
+        "can cook.\n- The first smokers get the most: a full chest keeps all 6 busy.",
+    ])
     d.farm_test(expect={"minecraft:cooked_beef": 20, "minecraft:cooked_porkchop": 12},
                 inputs={cin: [("minecraft:beef", 32), ("minecraft:porkchop", 32)],
                         cf: [("minecraft:coal", 16)]}, ticks=6000)
@@ -245,9 +280,25 @@ def smeltery(pack, rel, L):
     chest, ingots and glass come out in the chest at the east end."""
     d = Design(pack, rel, size=(14, 16, 10), gy=1, paving="grass_block")
     cin, cf, cout, (X1, Z1, X2, Z2) = bank_hall(
-        d, 8, ["Smeltery", "ore/sand: top", "fuel: back chest", "Bring: ore+fuel"],
-        "furnace[facing=north,lit=false]", True, x0=3, extra_w=-1)
+        d, 8, [["SMELTERY", "Automatic", "8 furnaces", "at once"],
+               ["BRING: ore,", "raw metal, sand", "... to smelt", "+ coal (fuel)"],
+               ["1. Up the steps", "(right side)", "2. Ore, sand in", "the top chest"],
+               ["3. Fuel in the", "chest behind", "it (coal,", "charcoal...)"],
+               ["OUTPUT: chest", "at the end of", "the furnaces", "(left side)"]],
+        "furnace[facing=north,lit=false]", True, x0=3, extra_w=-1, food="ore, sand", made="ingots, glass")
     d.set(X1 + 1, 2, 3, "anvil[facing=west]")
+    d.guide_book(9, 2, 3, "west", "Smeltery", [
+        "SMELTERY\n\nSmelts in 8 furnaces at once, automatically: raw iron, gold and copper, sand, cobble, "
+        "logs, food...\n\nRate: a furnace smelts 1 item in 10 s, so up to ~48 a minute.",
+        "BRING\n\nWhat you want smelted.\n\nFuel: coal or charcoal (1 coal = 8 items), or anything else that "
+        "burns.",
+        "SETUP\n\n1. Climb the steps on the right of the door to the landing.\n2. Ore / sand into the top "
+        "chest.\n3. Fuel into the chest just behind it.\n4. Take the ingots from the chest at the left end.",
+        "HOW IT WORKS\n\nHoppers carry the items along the top of the furnaces and drop them in; a second "
+        "hopper line feeds fuel from behind. Hoppers under the furnaces pull the results into the output chest.",
+        "TIPS\n\n- No fuel in the ore chest: it would block the furnaces' input slots.\n- The first furnaces "
+        "get the most: a full chest keeps all 8 busy.\n- Empty the output chest in time.",
+    ])
     d.set(X2 - 1, 2, 3, "smithing_table")
     d.set(X2 - 1, 2, 4, barrel("up"))
     d.farm_test(expect={"minecraft:iron_ingot": 32},
@@ -263,9 +314,24 @@ def bonemeal(pack, rel, L):
     carrots 65 %, pumpkins / melons 65 %, bread / pie 85-100 % per item to raise a level, 7 levels per bone meal."""
     d = Design(pack, rel, size=(12, 16, 10), gy=1, paving="grass_block")
     cin, cf, cout, (X1, Z1, X2, Z2) = bank_hall(
-        d, 5, ["Bone Meal Mill", "crops & seeds", "-> top chest", "Bring: crops"],
-        "composter[level=0]", False, chimney=False)
+        d, 5, [["BONE MEAL MILL", "Automatic", "5 composters"],
+               ["BRING: crops,", "seeds, leaves,", "saplings...", "No fuel needed"],
+               ["1. Up the steps", "(right side)", "2. Crops in the", "top chest"],
+               ["OUTPUT: bone", "meal in the", "chest at the", "line's end"]],
+        "composter[level=0]", False, chimney=False, food="crops", made="bone meal")
     d.set(X1 + 1, 2, 3, "hay_block[axis=y]")
+    d.guide_book(7, 2, 3, "west", "Bone Meal Mill", [
+        "BONE MEAL MILL\n\nTurns crops into bone meal in 5 composters, automatically.\n\nRate: 1 bone meal "
+        "per ~11 wheat, carrots or potatoes, per ~23 seeds.",
+        "BRING\n\nAnything compostable: seeds, wheat, carrots, potatoes, beetroot, melons, pumpkins, leaves, "
+        "saplings, bread...\n\nNo fuel.",
+        "SETUP\n\n1. Climb the steps on the right of the door to the landing.\n2. Put the crops into the "
+        "chest there.\n3. Take the bone meal from the chest at the left end of the line.",
+        "HOW IT WORKS\n\nHoppers drop the crops into the composters. Each item may raise a composter one level; "
+        "at 7 levels it makes bone meal, which the hopper below pulls out into the output chest.",
+        "TIPS\n\n- Only compostable items: anything else gets stuck in the hoppers.\n- Bread, pies and hay "
+        "bales fill a composter faster.\n- Bone meal = white dye or plant growth.",
+    ])
     d.set(X2 - 1, 2, 3, barrel("up"))
     d.set(X2 - 1, 2, 4, "composter[level=0]")
     d.farm_test(expect={"minecraft:bone_meal": 10}, inputs={cin: [("minecraft:wheat", 192)]}, ticks=6000)
@@ -283,7 +349,7 @@ def eggfarm(pack, rel, L):
     X1, Z1, X2, Z2, top = 1, 2, 9, 10, 6
     cx = 5
     shed(d, X1, Z1, X2, Z2, top, cx, floor="spruce_planks",
-         windows=[(3, 4, Z1), (7, 4, Z1), (X1, 4, 4), (X2, 4, 4), (X1, 4, 7), (X2, 4, 7)])
+         windows=[(2, 4, Z1), (8, 4, Z1), (X1, 4, 4), (X2, 4, 4), (X1, 4, 7), (X2, 4, 7)])
     # pen: hopper floor x3..7, z6..8; border y2 stone bricks; glass walls y3..4; plank ceiling y5
     for x in range(2, 9):
         for z in range(5, 10):
@@ -316,7 +382,23 @@ def eggfarm(pack, rel, L):
     d.set(8, 2, 4, "crafting_table")
     lantern(d, 2, 3, 4, hanging=False)
     lantern(d, 8, 3, 4, hanging=False)
-    approach(d, cx, Z1, ["Egg Coop", "eggs -> chest", "Bring: 8+ hens", "(seeds to breed)"])
+    approach(d, cx, Z1, [["EGG COOP", "Automatic", "Makes: eggs"],
+                         ["BRING: 8 or", "more chickens", "(lead them, or", "breed w/ seeds)"],
+                         ["1. Put the hens", "into the pen", "(gate: right)", "2. Close gate"],
+                         ["Eggs drop into", "the hopper", "floor and run", "to the chest"],
+                         ["OUTPUT: chest", "in front of", "the pen", "(middle)"]])
+    label(d, 2, 4, 4, "north", ["<- GATE: put", "chickens in", "here (8+ hens)"])
+    label(d, cx, 3, 4, "north", ["OUTPUT", "eggs in the", "chest below"])
+    d.guide_book(7, 2, 3, "west", "Egg Coop", [
+        "EGG COOP\n\nMakes: eggs, automatically. The hens stand on a floor of hoppers; every egg rolls into the "
+        "chest at the front of the pen.\n\nRate: 1 egg per hen every 5-10 min (8 hens: ~60 an hour).",
+        "BRING\n\n8 or more chickens. Lead them in with seeds in your hand (they follow you), or bring 2 and "
+        "breed them inside with seeds.\n\nNo food needed: hens lay without it.",
+        "SETUP\n\n1. Open the gate at the front of the pen (right side as you come in).\n2. Walk the chickens "
+        "in, close the gate.\n3. Eggs collect in the chest under the OUTPUT sign.",
+        "HOW IT WORKS\n\nA chicken drops an egg every 5-10 minutes. The pen floor is all hoppers, so each egg "
+        "is picked up at once and passed along the floor into the chest.\n\nTIP: stay nearby (chunk loaded).",
+    ])
     # a hen lays her first egg 6000-12000 ticks after she appears: 8 hens -> at least 8 eggs in 13000 ticks
     d.farm_test(expect={"minecraft:egg": 6}, ticks=13000,
                 spawns=[("minecraft:chicken", x, 3, z, 1) for (x, z) in ((3, 7), (5, 7), (7, 7), (4, 8), (6, 8),
@@ -398,7 +480,23 @@ def cactusfarm(pack, rel, L):
     lantern(d, 9, 4, 3)
     d.set(2, 2, 4, barrel("up"))
     d.set(10, 2, 4, "crafting_table")
-    approach(d, 6, ZR, ["Cactus Farm", "cactus -> chest", "Bring: nothing", "(smelt: green dye)"])
+    approach(d, 6, ZR, [["CACTUS FARM", "Automatic", "Makes: cactus"],
+                        ["BRING:", "nothing - the", "builder plants", "the 24 cacti"],
+                        ["HOW: cacti grow", "into fences,", "break; water", "carries them in"],
+                        ["Stay nearby:", "grows only in", "loaded chunks"],
+                        ["OUTPUT: chest", "inside, in the", "glass wall"]])
+    label(d, 6, 3, 4, "north", ["OUTPUT", "cactus chest", "below"])
+    d.guide_book(4, 2, 3, "south", "Cactus Farm", [
+        "CACTUS FARM\n\nMakes: cactus, fully automatic. 24 cacti on two floors over a water stream.\n\nRate: "
+        "about 80 cactus an hour while you are nearby.\n\nSmelt cactus into green dye.",
+        "BRING\n\nNothing. The colony builder plants the cacti and places the water.\n\nSETUP\n1. Let the "
+        "builder finish.\n2. Check the water flows from the back of the hall to the hoppers at the front.",
+        "HOW IT WORKS\n\nEach cactus stands on sand on a fence post. When it grows a 2nd block, that block "
+        "touches a fence beside it and breaks. The item falls into the stream, which carries it to the hoppers "
+        "and the chest.",
+        "TIPS\n\n- Cactus only grows while you are nearby (chunk loaded).\n- Don't place blocks next to the "
+        "cacti.\n- Empty the chest: when it is full the hoppers stop and the cactus despawns in the water.",
+    ])
     d.farm_test(expect={"minecraft:cactus": 10}, ticks=6000)
     return d
 
@@ -418,8 +516,29 @@ def mobtower(pack, rel, L):
     d = Design(pack, rel, size=(20, 44, 22), gy=1, paving="grass_block")
     shaft = (X.HX, X.HZ, X.HX + 1, X.HZ + 1)
     floors = (27, 31, 35)
-    X.tower(d, w, shaft, 3, floors[0],
-            lines=["Mob Tower", "bones, arrows,", "flesh, string", "Bring: nothing"])
+    X.tower(d, w, shaft, 3, floors[0], lines=["Mob Tower"])
+    d.set(11, 3, 4, AIR)                       # the shared approach's single sign: replaced by the board
+    board(d, 10, 5, [["MOB TOWER", "Automatic", "Makes: bones,", "flesh, string"],
+                     ["BRING: nothing", "Not on", "Peaceful or a", "mushroom isle"],
+                     ["SETUP: none.", "Keep the top", "floors DARK -", "no torches!"],
+                     ["AFK HERE: stay", "in this room", "while it runs", "(mobs need you)"],
+                     ["OUTPUT: chests", "in the glass", "box in the", "middle"]])
+    label(d, 9, 4, 9, "north", ["OUTPUT", "chests below:", "bones, arrows,", "flesh, string"])
+    label(d, 7, 4, 11, "west", ["AFK SPOT", "Stand in this", "room while the", "tower runs"])
+    d.guide_book(6, 2, 6, "east", "Mob Tower", [
+        "MOB TOWER\n\nMakes: bones, arrows, rotten flesh, string, gunpowder, spider eyes... fully automatic."
+        "\n\nHostile mobs spawn on 3 dark floors at the top and fall to their death.",
+        "BRING\n\nNothing.\n\nWHERE\nAny biome except mushroom fields. Not on Peaceful.\nWorks day and night: "
+        "the floors are always dark.",
+        "SETUP\n\n1. Let the colony builder finish: it places the water at the outer end of every channel.\n"
+        "2. Stand in this room and wait - loot comes in within minutes.",
+        "HOW IT WORKS\n\nMobs spawn on the dark floors, walk into the water channels and are washed into the "
+        "middle hole. They fall about 25 blocks onto the hoppers and die; the loot goes into the chests.",
+        "AFK\n\nMobs only spawn 24+ blocks from you and vanish when you go far away. Stay in this room (the "
+        "floors are 25-35 blocks above) while it runs.",
+        "TIPS\n\n- Never light the spawning floors.\n- Light up dark caves nearby: they take mob spawns away."
+        "\n- Empty the chests: full chests stop the hoppers.\n- No XP: the fall kills them.",
+    ])
     y = floors[0]
     for y0 in floors:
         y = X.water_floor(d, w, y0, "xp")
@@ -643,9 +762,32 @@ def ironfarm(pack, rel, L):
         for z in (5, 9):
             lantern(d, x, RT - 1, z)
     # ---------------------------------------------------------------- entrance
-    approach(d, 10, RZ1, ["Iron Farm", "Bring: 3 villagers", "+ 1 zombie (name", "tag), ladder east"])
-    d.sign(9, 3, RZ1 - 1, "north", ["Doors on the", "glass deck: one", "villager per pod,", "zombie in middle"],
-           "spruce")
+    approach(d, 10, RZ1, [["IRON FARM", "Automatic", "Makes: iron", "+ poppies"],
+                          ["BRING:", "3 villagers", "1 zombie +", "a name tag"],
+                          ["1. Ladder on", "the east wall", "up to the", "glass deck"],
+                          ["2. 1 villager", "per pod, zombie", "in the middle", "(buttons)"],
+                          ["OUTPUT: chest", "in the room", "inside. Stay", "nearby"]])
+    label(d, 9, 3, 8, "north", ["OUTPUT", "iron + poppies", "chest <-"])
+    label(d, 20, 3, 6, "east", ["LADDER UP", "to the glass", "deck: put the", "mobs in there"])
+    # deck: a label beside each iron door's button (on the pod block, outside the pods)
+    label(d, 3, Y + 1, 8, "west", ["VILLAGER POD", "button opens", "the door. Put", "1 villager in"])
+    label(d, 10, Y + 1, 3, "north", ["VILLAGER POD", "button opens", "the door. Put", "1 villager in"])
+    label(d, 15, Y + 1, 8, "east", ["VILLAGER POD", "button opens", "the door. Put", "1 villager in"])
+    label(d, 8, Y + 1, 11, "south", ["ZOMBIE CELL", "button opens.", "Put 1 zombie", "(name tag it)"])
+    d.guide_book(12, 2, 5, "west", "Iron Farm", [
+        "IRON FARM\n\nMakes: iron ingots (and poppies), automatically.\n\nRate: a golem about every 40 s in "
+        "the daytime, 3-5 iron each: roughly 150-200 iron an hour.",
+        "BRING\n\n3 villagers (they claim the beds and work tables up there).\n1 zombie + a name tag (so it "
+        "never despawns).\n\nHow you get them up to the deck is up to you (rails, spawn eggs...).",
+        "SETUP\n\n1. Climb the ladder on the east wall to the glass deck.\n2. Press the button by a pod's iron "
+        "door, put 1 villager in, close it. 3 pods.\n3. Zombie: the door on the south side of the middle cell.",
+        "4. Name-tag the zombie.\n5. Wait: the villagers must sleep in their beds once, so golems start from the "
+        "2nd morning.\n6. Collect from the chest in the room under the platform.",
+        "HOW IT WORKS\n\nScared villagers that slept recently call an iron golem. It spawns on the water "
+        "platform, is washed to the middle, falls into the lava blade, and its iron drops into the hoppers.",
+        "TIPS\n\n- Iron shutters hide the zombie at night so the villagers can sleep: leave them.\n- Stay "
+        "nearby: the chunk must be loaded.\n- Put nothing on the glass deck or the platform.",
+    ])
     # test: three villagers in their pods, the zombie in its cell. They claim the beds, panic all day 1 (no golem:
     # they have not slept yet), sleep behind the night shutters (run tick ~11500) and from dawn (~23000) spawn
     # golems; the block checks make sure the lava blade and the dry hole stay as built.

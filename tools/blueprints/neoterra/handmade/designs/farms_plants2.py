@@ -29,6 +29,8 @@ the chorus flower (drops only when broken by an entity).
 
 Only water SOURCE blocks are placed; cells described as "flow" are left as air and fill with flowing water.
 """
+import textwrap
+
 from hm import Design, design, AIR
 
 SB = "stone_bricks"
@@ -102,6 +104,87 @@ def lantern(d, x, y, z, hanging=True):
 def output(d, x, y, z, f="up"):
     d.set(x, y, z, barrel(f))
     d.tag(x, y, z, "farm_output")
+
+
+# ------------------------------------------------------------------------- player instructions (signs, guide)
+_VEC = {"north": (0, 0, -1), "south": (0, 0, 1), "east": (1, 0, 0), "west": (-1, 0, 0), "up": (0, 1, 0),
+        "down": (0, -1, 0)}
+_LEFT_TO_RIGHT = {"north": "west", "south": "east", "east": "north", "west": "south"}
+_SOLID_ENDS = ("bricks", "cobblestone", "planks", "_log", "glass", "glass_pane", "smooth_stone", "barrel", "end_stone",
+               "purpur_block", "hopper", "mud", "dirt")
+_TECH = ("redstone", "repeater", "comparator", "piston", "observer", "dispenser", "dropper", "hopper", "rail",
+         "lever", "button", "torch")
+
+
+def _nm(d, x, y, z):
+    return d.get(x, y, z).split(":")[-1].split("[")[0]
+
+
+def _facing_of(st):
+    return st.split("facing=")[1].split(",")[0].split("]")[0] if "facing=" in st else None
+
+
+def _solid(d, x, y, z):
+    n = _nm(d, x, y, z)
+    return n != "redstone_wire" and n.endswith(_SOLID_ENDS)
+
+
+def _free_cell(d, x, y, z, what):
+    """A sign / lectern cell: must be air and no observer may watch it, no piston / dispenser point into it."""
+    assert d.air(x, y, z), f"{what} at {(x, y, z)}: cell not free ({d.get(x, y, z)})"
+    for f, (dx, dy, dz) in _VEC.items():
+        st = d.get(x + dx, y + dy, z + dz)
+        n = st.split(":")[-1].split("[")[0]
+        fa = _facing_of(st)
+        if n in ("observer", "piston", "sticky_piston", "dispenser", "dropper") and fa:
+            vx, vy, vz = _VEC[fa]
+            assert (vx, vy, vz) != (-dx, -dy, -dz), f"{what} at {(x, y, z)}: {n} at {(x + dx, y + dy, z + dz)} faces it"
+
+
+def label(d, x, y, z, facing, lines, hanging=False):
+    """A wall sign (or a two-sided wall hanging sign for 1-wide aisles) with up to 4 lines of <= 15 characters,
+    checked: free cell, solid support (behind it, or beside it for a hanging sign), nothing aimed at it."""
+    assert len(lines) <= 4 and all(len(t) <= 15 for t in lines), lines
+    _free_cell(d, x, y, z, "sign")
+    if hanging:
+        side = [(1, 0, 0), (-1, 0, 0)] if facing in ("north", "south") else [(0, 0, 1), (0, 0, -1)]
+        assert any(_solid(d, x + a, y + b, z + c) for a, b, c in side), f"hanging sign {(x, y, z)}: no support"
+    else:
+        dx, dy, dz = _VEC[facing]
+        assert _solid(d, x - dx, y - dy, z - dz), f"sign {(x, y, z)}: no solid block behind ({d.get(x - dx, y - dy, z - dz)})"
+    d.sign(x, y, z, facing, lines, wood="spruce", hanging=hanging)
+
+
+def board(d, x, y, z, facing, signs):
+    """Entrance guide board: a row of wall signs read left to right as seen by the reader, starting at the
+    left-most sign (x, y, z)."""
+    along = _LEFT_TO_RIGHT[facing]
+    sx, _, sz = _VEC[along]
+    for i, lines in enumerate(signs):
+        label(d, x + sx * i, y, z + sz * i, facing, lines)
+
+
+def _page(text):
+    out = []
+    for para in text.split("\n"):
+        out += textwrap.wrap(para, 19) or [""]
+    assert len(out) <= 14, f"page too long ({len(out)} lines): {text[:40]}"
+    return "\n".join(out)
+
+
+def guide(d, x, y, z, facing, title, pages):
+    """Lectern with the written guide book, checked: free cell on a solid floor, not next to a door, and no
+    redstone part next to it or to the block under it (a lectern gives a redstone pulse when a page is turned)."""
+    assert 3 <= len(pages) <= 6
+    _free_cell(d, x, y, z, "lectern")
+    assert _solid(d, x, y - 1, z) or _nm(d, x, y - 1, z) in ("gravel", "grass_block", "stone_bricks"), "lectern floor"
+    for (cx, cy, cz) in ((x, y, z), (x, y - 1, z)):
+        for (dx, dy, dz) in _VEC.values():
+            n = _nm(d, cx + dx, cy + dy, cz + dz)
+            assert not any(k in n for k in _TECH), f"lectern {(x, y, z)}: {n} next to it"
+            if (cx, cy, cz) == (x, y, z) and dy == 0:
+                assert "door" not in n, f"lectern {(x, y, z)}: blocks a door"
+    d.guide_book(x, y, z, facing, title, [_page(p) for p in pages])
 
 
 def support(d, x, y, z, block=SB):
@@ -235,16 +318,16 @@ def roof(d, X1, Z1, X2, Z2, y, axis="x"):
     return d.gable(X1, Z1, X2, Z2, y, axis=axis, stairs="spruce_stairs", ridge="spruce_slab", end=PLANK)
 
 
-def entrance(d, x, Z1, lines, cx=None, sign_dx=1):
-    """Door in the north wall at x, sign beside it, lanterns on fence posts, controller on the north edge and a
-    gravel path from the controller to the door."""
+def entrance(d, x, Z1, signs, cx=None):
+    """Door in the north wall at x, the guide board (`signs`, read left to right) on the wall right of the door
+    (west, starting next to it), a lantern on a fence post left of the door, controller on the north edge and a
+    gravel path from the controller to the door. Call it last, when the north wall is finished."""
     cx = x if cx is None else cx
     d.door(x, 2, Z1, facing="north", wood="spruce")
-    d.sign(x + sign_dx, 3, Z1 - 1, "north", lines, wood="spruce")
-    for xx in (x - 2, x + 2):
-        if d.air(xx, 2, Z1 - 1) and xx != x + sign_dx:
-            d.set(xx, 2, Z1 - 1, FENCE)
-            lantern(d, xx, 3, Z1 - 1, hanging=False)
+    if d.air(x + 2, 2, Z1 - 1):
+        d.set(x + 2, 2, Z1 - 1, FENCE)
+        lantern(d, x + 2, 3, Z1 - 1, hanging=False)
+    board(d, x - 1, 3, Z1 - 1, "north", signs)
     d.hut(cx, 1, 0)
     for z in range(1, Z1):
         d.set(x, 1, z, "gravel")
@@ -283,7 +366,7 @@ def mossfarm(pack, rel, L):
     retract before the next dispense (B off after 18 gt, period 36 gt)."""
     d = Design(pack, rel, size=(14, 15, 15), gy=1, paving="grass_block")
     X1, Z1, X2, Z2, top = 1, 2, 12, 13, 7
-    shell(d, X1, Z1, X2, Z2, top, windows=[(3, Z1), (4, Z1), (9, Z1), (10, Z1), (X1, 6), (X1, 9), (X2, 5),
+    shell(d, X1, Z1, X2, Z2, top, windows=[(9, Z1), (10, Z1), (X1, 6), (X1, 9), (X2, 5),
                                            (X2, 10), (4, Z2), (8, Z2)])
     a, b, c, mz = 4, 8, 6, 8
     d.fill(3, 2, 4, 9, 3, 10, SB)                              # machine pedestal
@@ -331,12 +414,33 @@ def mossfarm(pack, rel, L):
     d.set(11, 2, 11, barrel())
     d.set(2, 2, 12, "composter[level=0]")
     d.set(2, 2, 3, "crafting_table")
-    d.sign(2, 3, mz - 1, "east", ["Bone meal", "dispenser", "(through the", "tunnel)"], wood="spruce")
     beams(d, X1, X2, Z1 + 1, Z2 - 1, top, (3, 9), lamps=False)
     for x, z in ((3, 3), (10, 3), (3, 12), (10, 12), (6, 11)):
         lantern(d, x, top - 1, z)
     roof(d, X1, Z1, X2, Z2, top + 1, axis="x")
-    entrance(d, c, Z1, ["Moss Farm", "Bring:", "bone meal,", "5 hopper carts"])
+    entrance(d, c, Z1, [
+        ["MOSS FARM", "Automatic", "Makes: moss", "carpet, azalea"],
+        ["BRING:", "bone meal,", "5 hopper", "minecarts"],
+        ["SETUP:", "1. 5 hopper", "carts on the", "rails (alcove)"],
+        ["2. Bone meal in", "the dispenser", "(west tunnel).", "Runs by itself"],
+        ["OUTPUT:", "barrel in the", "floor, east", "aisle"]])
+    label(d, 3, 4, mz - 1, "west", ["BONE MEAL: put", "it in the", "dispenser at", "the tunnel end"])
+    label(d, 6, 4, mz + 3, "south", ["HOPPER CARTS:", "walk in, put", "5 carts on the", "rails ahead"])
+    label(d, 10, 3, mz, "east", ["OUTPUT", "moss & azaleas", "in the barrel", "in the floor"])
+    guide(d, 11, 2, 3, "west", "Moss Farm", [
+        "MOSS FARM\n\nAutomatic while it has bone meal. Makes moss carpet, azaleas, flowering azaleas and "
+        "some short grass. It uses about one bone meal every 2 seconds.\n\nBring: bone meal, 5 hopper "
+        "minecarts.",
+        "SETUP\n1. Go to the alcove on the south side of the machine (sign HOPPER CARTS). Place 5 hopper "
+        "minecarts on the 5 rails under the moss blocks.\n2. Put bone meal in the dispenser at the end of the "
+        "little tunnel on the west side.",
+        "That's all: a built-in clock fires the dispenser and the pistons every 2 seconds while there is bone "
+        "meal. To stop it, take the bone meal out.",
+        "HOW IT WORKS\nBone meal on a moss block grows plants on the moss row. Pistons break them; they fall "
+        "on the moss and the hopper minecarts under it pull them through into the hoppers and on to the OUTPUT "
+        "barrel in the floor (east aisle).",
+        "TIPS\n- Without the 5 hopper carts nothing is collected.\n- Keep the plant channel above the moss "
+        "empty.\n- Compost spare grass and azaleas in the composter for more bone meal."])
     d.farm_test(expect={"minecraft:moss_carpet": 40, "minecraft:azalea": 10},
                 inputs={(c, 3, mz - 1): [("minecraft:bone_meal", 192)]},
                 spawns=[("minecraft:hopper_minecart", x, 2, mz, 1) for x in range(a, b + 1)], ticks=6000)
@@ -361,7 +465,7 @@ def glowberry(pack, rel, L):
     it always grows again: one glow berry per growth, no waste."""
     d = Design(pack, rel, size=(15, 14, 14), gy=1, paving="grass_block")
     X1, Z1, X2, Z2, top = 1, 2, 13, 12, 8
-    shell(d, X1, Z1, X2, Z2, top, windows=[(3, Z1), (4, Z1), (10, Z1), (11, Z1), (X1, 6), (X1, 10), (X2, 5),
+    shell(d, X1, Z1, X2, Z2, top, windows=[(10, Z1), (11, Z1), (X1, 6), (X1, 10), (X2, 5),
                                            (X2, 10), (4, Z2), (7, Z2), (10, Z2)])
     a, b, kz = 5, 10, 8
     d.fill(3, 2, kz - 1, 11, 3, kz + 2, SB)                    # pedestal under dispensers / hoppers / pistons
@@ -395,7 +499,26 @@ def glowberry(pack, rel, L):
     for x, z in ((6, 4), (9, 4), (2, 8), (12, 6), (7, 11)):
         lantern(d, x, top - 1, z)
     roof(d, X1, Z1, X2, Z2, top + 1, axis="x")
-    entrance(d, 8, Z1, ["Glow Berries", "Bring:", "bone meal for", "6 dispensers"], cx=7)
+    entrance(d, 8, Z1, [
+        ["GLOW BERRIES", "Automatic", "Makes:", "glow berries"],
+        ["BRING:", "bone meal for", "6 dispensers", ""],
+        ["SETUP:", "1. Bone meal", "in the 6", "dispensers"],
+        ["2. Stay near:", "vines only", "grow in loaded", "chunks"],
+        ["OUTPUT:", "barrel at the", "east end of", "the machine"]], cx=7)
+    label(d, 7, 3, kz - 2, "north", ["BONE MEAL: fill", "the 6", "dispensers", "above this sign"])
+    label(d, 12, 4, kz, "north", ["OUTPUT", "berries go in", "the barrel by", "this aisle"], hanging=True)
+    guide(d, 10, 2, 3, "south", "Glow Berry Farm", [
+        "GLOW BERRY FARM\n\nAutomatic. 6 cave vines; every time one grows, it gets berries and is cut at "
+        "once. Roughly 30 glow berries per hour, using about 1 bone meal per berry.\n\nBring: bone meal.",
+        "SETUP\n1. Put bone meal in the 6 dispensers in the front of the machine (the row at eye height).\n2. "
+        "That's all. A built-in clock runs it. Stay nearby - vines only grow in loaded chunks.",
+        "HOW IT WORKS\nThe vines hang from the glass ceiling, 1 block long. When a vine grows a 2nd block, the "
+        "dispenser bone-meals it (it gets berries), then the piston behind breaks it. The berries fall into "
+        "the hopper below.",
+        "The top vine block is never cut, so it always grows again. If the new block is not there yet, the "
+        "dispenser does nothing and uses no bone meal.\n\nThe hoppers run to the OUTPUT barrel at the east end.",
+        "TIPS\n- Don't break the top vines under the glass.\n- Keep the space under the vines free.\n- Glow "
+        "berries are food, and they make light: plant them on a ceiling."])
     d.farm_test(expect={"minecraft:glow_berries": 8},
                 inputs={(x, 4, kz - 1): [("minecraft:bone_meal", 64)] for x in range(a, b + 1)}, ticks=12000)
     return d
@@ -423,7 +546,7 @@ def seapickle(pack, rel, L):
     east half -> barrel (12,2,7). No hopper under D (it would empty the dispenser)."""
     d = Design(pack, rel, size=(15, 16, 15), gy=1, paving="grass_block")
     X1, Z1, X2, Z2, top = 1, 1, 13, 13, 7
-    shell(d, X1, Z1, X2, Z2, top, windows=[(3, Z1), (4, Z1), (10, Z1), (11, Z1), (X1, 5), (X1, 9), (X2, 5),
+    shell(d, X1, Z1, X2, Z2, top, windows=[(10, Z1), (11, Z1), (X1, 5), (X1, 9), (X2, 5),
                                            (X2, 9), (4, Z2), (7, Z2), (10, Z2)])
     c, pz = 7, 8
     d.fill(3, 2, 6, 11, 2, 11, SB)                             # pedestal
@@ -495,7 +618,29 @@ def seapickle(pack, rel, L):
     for x, z in ((3, 3), (11, 3), (3, 12), (11, 12), (7, 12)):
         lantern(d, x, top - 1, z)
     roof(d, X1, Z1, X2, Z2, top + 1, axis="x")
-    entrance(d, c, Z1, ["Sea Pickles", "Bring:", "bone meal", "(dispenser ahead)"])
+    entrance(d, c, Z1, [
+        ["SEA PICKLES", "Automatic", "Makes:", "sea pickles"],
+        ["BRING:", "bone meal", "(lots: ~30", "a minute)"],
+        ["SETUP:", "1. Check the", "water tank and", "the coral"],
+        ["2. Bone meal in", "the dispenser", "straight ahead", "(through gap)"],
+        ["OUTPUT:", "2 barrels, at", "the west and", "east aisles"]])
+    label(d, c - 1, 3, pz - 3, "north", ["BONE MEAL: fill", "the dispenser", "behind the gap", "on your left"])
+    label(d, 3, 3, pz - 3, "north", ["OUTPUT: barrel", "(west half)", "down this", "aisle, right"])
+    label(d, 11, 3, pz - 3, "north", ["OUTPUT: barrel", "(east half)", "down this", "aisle, left"])
+    guide(d, 10, 2, 2, "south", "Sea Pickle Farm", [
+        "SEA PICKLE FARM\n\nAutomatic while it has bone meal. A mother pickle on live coral is bone-mealed "
+        "over and over; new pickles grow on the coral beside it and are cut off. Uses ~30 bone meal a minute."
+        "\n\nBring: bone meal.",
+        "SETUP\n1. When the builder is done, check the tank: the pickle row must be water and the coral blocks "
+        "under it must be live (bright blue). Refill missing water with a bucket.\n2. Put bone meal in the "
+        "dispenser behind the gap in the tank front.",
+        "That's all: a built-in clock fires the dispenser and the pistons every 2 seconds. To stop it, take the "
+        "bone meal out.",
+        "HOW IT WORKS\nBone meal on a pickle that sits on coral grows new pickles on the coral blocks next to "
+        "it. Pistons behind them break the new pickles; the water carries them onto hoppers, which fill the 2 "
+        "OUTPUT barrels.",
+        "TIPS\n- Never break the mother pickle in the middle or the coral.\n- Coral dies without water: keep "
+        "all the water in place.\n- Sea pickles smelt into lime dye and make light underwater."])
     d.farm_test(expect={"minecraft:sea_pickle": 60},
                 inputs={(c, 3, pz - 1): [("minecraft:bone_meal", 192)]}, ticks=6000)
     return d
@@ -518,7 +663,7 @@ def dripstonefarm(pack, rel, L):
     the mud and the hopper under it takes it (mud is 14/16 high). T1 is never touched; T2 is free again at once."""
     d = Design(pack, rel, size=(20, 17, 15), gy=1, paving="grass_block")
     X1, Z1, X2, Z2, top = 1, 2, 18, 13, 10
-    shell(d, X1, Z1, X2, Z2, top, windows=[(3, Z1), (4, Z1), (6, Z1), (7, Z1), (10, Z1), (11, Z1),
+    shell(d, X1, Z1, X2, Z2, top, windows=[(10, Z1), (11, Z1),
                                            (X1, 6), (X1, 10), (4, Z2), (7, Z2), (10, Z2), (13, Z2)])
     xs = range(3, 13)
     rows = (6, 10)
@@ -577,7 +722,28 @@ def dripstonefarm(pack, rel, L):
     for x, z in ((3, 3), (8, 3), (12, 3), (8, 12), (15, 10)):
         lantern(d, x, top - 1, z)
     roof(d, X1, Z1, X2, Z2, top + 1, axis="x")
-    entrance(d, 8, Z1, ["Dripstone", "Farmworks", "Bring:", "nothing"], cx=9)
+    entrance(d, 8, Z1, [
+        ["DRIPSTONE FARM", "Automatic", "Makes: pointed", "dripstone"],
+        ["BRING:", "nothing - water", "and dripstone", "come built in"],
+        ["SETUP:", "1. Check the", "water on top", "(2 trays)"],
+        ["2. Stay near:", "it only grows", "in loaded", "chunks (slow)"],
+        ["OUTPUT:", "barrel at the", "east end of", "the machine"]], cx=9)
+    label(d, 8, 3, 4, "north", ["DON'T break the", "dripstone that", "hangs under", "the water"])
+    label(d, 14, 4, 10, "north", ["OUTPUT", "dripstone in", "the barrel", "beside here"], hanging=True)
+    guide(d, 10, 2, 3, "south", "Dripstone Farm", [
+        "DRIPSTONE FARM\n\nAutomatic. 20 stalactites in two rows; each grows a new piece now and then and "
+        "it is cut off. Slow: roughly a dozen pointed dripstone per hour.\n\nBring: nothing.",
+        "SETUP\n1. When the builder is done, look at the two water trays on top of the machine: every "
+        "dripstone block needs a water SOURCE on it. Fill gaps with a water bucket.\n2. Stay nearby - it only "
+        "grows in loaded chunks.",
+        "HOW IT WORKS\nA dripstone block with water on top lets the stalactite under it grow. The new piece "
+        "(or a stalagmite growing up from the mud) appears in the cut cell. A clock fires the pistons every "
+        "few seconds; they break it.",
+        "The piece falls onto the mud and the hopper under it takes it. Both hopper rows run to the OUTPUT "
+        "barrel at the east end of the machine.",
+        "TIPS\n- Never break the dripstone that hangs from the blocks under the water - it is the seed.\n- "
+        "The water must be source blocks, not flowing water.\n- Pointed dripstone works as a trap and "
+        "fills cauldrons under water or lava."])
     d.farm_test(expect={"minecraft:pointed_dripstone": 12}, ticks=18000)
     return d
 

@@ -23,6 +23,7 @@ Redstone conventions (1.21.1 block states):
   * redstone dust is placed with explicit connections.
 """
 from hm import Design, design, AIR
+from designs.farms_animals import board, label, guide
 
 SB = "stone_bricks"
 CB = "cobblestone"
@@ -105,8 +106,9 @@ def shell(d, X1, Z1, X2, Z2, y0, top, floor=None, door_x=None, windows=(), posts
         d.door(door_x, y0, Z1, "south", "spruce")
 
 
-def entrance(d, cx, gy, Z1, door_x, lines):
-    """Controller in the middle of the north edge, gravel path to the door, lantern posts and the sign."""
+def entrance(d, cx, gy, Z1, door_x, signs):
+    """Controller in the middle of the north edge, gravel path to the door, lantern posts and the entrance guide
+    board on the front wall east of the door (window panes behind it are walled up)."""
     lo, hi = min(cx, door_x) - 1, max(cx, door_x) + 1
     for z in range(0, Z1):
         for x in range(lo, hi + 1):
@@ -117,7 +119,12 @@ def entrance(d, cx, gy, Z1, door_x, lines):
     for x in (door_x - 2, door_x + 2):
         d.set(x, gy + 1, Z1 - 1, FENCE)
         lantern(d, x, gy + 2, Z1 - 1, hanging=False)
-    d.sign(door_x + 1, gy + 2, Z1 - 1, "north", lines, "spruce")
+    x0 = door_x + 2 + len(signs)                  # facing north the board reads east -> west
+    for x in range(door_x + 3, x0 + 1):
+        for y in (gy + 2, gy + 3):
+            if "pane" in d.get(x, y, Z1):
+                d.set(x, y, Z1, CB)
+    board(d, x0, gy + 2, Z1 - 1, "north", signs)
 
 
 # ================================================================================================ squid
@@ -220,8 +227,26 @@ def squidfarm(pack, rel, L):
     d.set(12, gy + 1, 11, "barrel[facing=up,open=false]")
     d.set(11, gy + 1, 12, "crafting_table")
     d.gable(X1, Z1, X2, Z2, top + 1, axis="x", end="spruce_planks")
-    entrance(d, 7, gy, Z1, 7, ["Squid Farm", "Build at sea", "level by river", "or ocean"])
-    d.sign(6, gy + 2, Z1 - 1, "north", ["Ink sacs in", "the cellar", "chest. Bring:", "nothing"], "spruce")
+    entrance(d, 7, gy, Z1, 7, [
+        ["SQUID FARM", "Automatic", "Makes: ink", "sacs"],
+        ["BRING: nothing", "BUILD: river or", "ocean shore,", "ground y 62-64"],
+        ["SETUP: none.", "Squids spawn in", "the pool; stay", "<64 blocks away"],
+        ["OUTPUT:", "Chest in the", "cellar (stairs", "inside, right)"]])
+    label(d, 2, gy + 2, 3, "south", ["CELLAR: output", "chest - stairs", "down here"])
+    label(d, 3, 3, 11, "south", ["OUTPUT:", "ink sacs", "(chest under", "the glass)"])
+    guide(d, 10, gy + 1, 3, "south", "Squid Farm Guide", [
+        "SQUID FARM\n\nMakes ink sacs, automatic but slow (vanilla squid spawning). Nothing to bring, "
+        "nothing to load.",
+        "WHERE\nBuild it on a river or ocean shore with the ground at sea level (y 62-64): squids only "
+        "spawn in river and ocean biomes, in water just below sea level. Light doesn't matter.",
+        "SETUP\nNone. Squids spawn in the 4-deep pool. Stay within about 64 blocks (squids far from "
+        "any player despawn) and keep the chunk loaded.\nCollect the ink sacs from the chest in the "
+        "cellar (stairs on the right).",
+        "HOW IT WORKS\nThe pool floor is a curtain of signs: water can't flow into a sign, but a squid "
+        "can swim through it. It falls into the dry room below, runs out of air and drops its ink "
+        "onto hoppers.",
+        "TIPS\n- The builder places the water: check the pool is full.\n- Never break the signs in "
+        "the pool floor.\n- Glow squids don't spawn at sea level."])
     # the test puts squids into the pool where they spawn (4 deep water), they must find the sign floor
     d.farm_test(expect={"minecraft:ink_sac": 3}, ticks=6000,
                 spawns=[("minecraft:squid", 5, 6, 6, 1), ("minecraft:squid", 8, 7, 8, 1),
@@ -312,7 +337,29 @@ def piglinbarter(pack, rel, L):
         for z in range(Z1 + 1, Z2):
             d.set(x, top, z, logb("z"))
     d.gable(X1, Z1, X2, Z2, top + 1, axis="x", stairs="spruce_stairs", ridge="spruce_slab", end="spruce_planks")
-    entrance(d, 6, 1, Z1, 3, ["Piglin Barter", "Bring: 2-4 adult", "piglins, gold", "ingots (deck)"])
+    entrance(d, 6, 1, Z1, 3, [
+        ["PIGLIN BARTER", "Automatic", "Makes: barter", "loot"],
+        ["BRING:", "2-4 ADULT", "piglins", "gold ingots"],
+        ["BUILD in the", "Nether. 1. Put", "piglins in the", "glass pen"],
+        ["2. Gold ingots", "in the chest", "on the deck", "(stairs back)"],
+        ["OUTPUT:", "Chest in the", "floor east of", "the pen"]])
+    label(d, 6, 3, 9, "south", ["PIGLINS: 2-4", "adults in this", "pen (boat or", "minecart)"])
+    label(d, 2, 6, 6, "east", ["INPUT: gold", "ingots in the", "chest by the", "pen (behind)"])
+    label(d, 9, 3, 6, "south", ["OUTPUT:", "barter loot", "(chest in the", "floor below)"])
+    guide(d, 2, 2, 3, "east", "Piglin Barter Guide", [
+        "PIGLIN BARTER\n\nMakes piglin barter loot (ender pearls, string, quartz, obsidian, gravel, "
+        "fire resistance...), automatic while there is gold. One trade every 6 s per piglin.",
+        "BRING\n- 2 to 4 ADULT piglins (babies don't barter)\n- gold ingots\n- wear a piece of gold "
+        "armour: piglins attack you otherwise",
+        "SETUP\nBuild it in the Nether.\n1. Get the piglins into the glass pen: they can't be put "
+        "on a lead, so bring them in a boat or minecart, break a pen glass, let them in, close it.\n2. "
+        "Fill the chest on the deck with gold.",
+        "HOW IT WORKS\nA clock drops one ingot into the pen every 3.4 s. A free piglin grabs it, "
+        "admires it for 6 s and throws its loot onto the hopper floor, which runs to the chest east "
+        "of the pen.",
+        "TIPS\n- Unused gold also ends up in the output chest: put it back.\n- Opening chests near "
+        "piglins makes them angry: the pen keeps them in.\n- Keep it away from portals.\n- Don't let "
+        "them into the Overworld: they zombify."])
     d.farm_test(expect={"minecraft:gravel": 1}, ticks=6000, dimension="nether",
                 inputs={(5, 5, 6): [("minecraft:gold_ingot", 64)]},
                 spawns=[("minecraft:piglin", 6, 2, 6, 2), ("minecraft:piglin", 7, 2, 7, 2)])
@@ -439,8 +486,33 @@ def villagerbreeder(pack, rel, L):
         for z in range(Z1 + 1, Z2):
             d.set(x, top, z, logb("z"))
     d.gable(X1, Z1, X2, Z2, top + 1, axis="x", end="spruce_planks")
-    entrance(d, 6, 1, Z1, 3, ["Villager Breeder", "Bring: 2-3 jobless", "villagers (gate", "by the stairs)"])
-    d.sign(4, 3, 7, "east", ["Tally: one paper", "per baby landing", "Load paper in", "the dropper"], "spruce")
+    entrance(d, 6, 1, Z1, 3, [
+        ["VILLAGER", "BREEDER", "Automatic", "Makes: babies"],
+        ["BRING:", "2-3 jobless", "villagers", "(bread: extra)"],
+        ["SETUP:", "1. Villagers up", "the stairs, in", "at the gate"],
+        ["2. One takes", "the composter", "and farms; they", "breed by beds"],
+        ["OUTPUT: babies", "drop into the", "pen (left of", "the door)"]])
+    label(d, 3, 6, 11, "west", ["VILLAGERS IN", "through this", "gate (2-3", "jobless ones)"])
+    for x in (5, 9):
+        d.set(x, 7, 7, AIR)                          # (rail posts) make room for the labels
+    label(d, 5, 7, 7, "north", ["BREAD TOP-UP:", "bread in both", "droppers, then", "press button"])
+    label(d, 9, 7, 7, "north", ["OPTIONAL: they", "grow their own", "food. Button =", "1 bread each"])
+    label(d, 4, 3, 5, "west", ["BABIES land in", "this pen: open", "the gate to let", "them out"])
+    label(d, 4, 3, 6, "west", ["TALLY: 1 paper", "per baby lands", "in the chest", "below"])
+    guide(d, 2, 2, 5, "east", "Villager Breeder Guide", [
+        "VILLAGER BREEDER\n\nMakes baby villagers, automatic: villagers breed when they have food and "
+        "a free bed. The babies leave the room by themselves and land in the pen by the door.",
+        "BRING\n- 2 or 3 villagers WITHOUT a job\n- optional: bread for a quick start\n- optional: "
+        "paper for the tally counter",
+        "SETUP\n1. Get the villagers up the stairs into the glass room through the gate on the stair "
+        "landing (villagers can't take leads: use a boat or minecart).\n2. One takes the composter "
+        "and farms the carrots and potatoes.",
+        "HOW IT WORKS\nThe farmer shares food; two fed villagers that see each other breed if a bed is "
+        "free (4 beds). A baby fits through the 1-high tunnel, adults don't. It drops down a chute into "
+        "the pen.",
+        "TIPS\n- Bread top-up: load the 2 droppers on the gallery, press the button.\n- Take the "
+        "babies out of the pen: open its gate.\n- Don't give the others a job block.\n- Keep the "
+        "chunk loaded."])
     # the test: two jobless adults in the room (one takes the composter and only breeds in its idle hours), the gallery
     # button pressed every 200 ticks (bread); at least one baby has to come down the chute onto the tally plate
     d.farm_test(expect={"minecraft:paper": 1}, ticks=11000,
@@ -509,7 +581,28 @@ def froglight(pack, rel, L):
     d.set(10, 2, 13, chest("north"))
     d.set(3, 2, 13, "crafting_table")
     d.set(2, 2, 12, "mud")
-    entrance(d, 7, 1, Z1, 7, ["Froglight Farm", "Bring: 3 frogs", "(warm, cold,", "temperate)"])
+    entrance(d, 7, 1, Z1, 7, [
+        ["FROGLIGHT FARM", "Automatic", "Makes: frog-", "lights, 3 kinds"],
+        ["BRING: 3 frogs", "(warm, cold,", "temperate). In", "Basalt Deltas!"],
+        ["SETUP: lead", "frogs into the", "pit. AFK 24-32", "blocks away"],
+        ["OUTPUT:", "Chest inside", "behind the pit", "(south side)"]])
+    label(d, 6, 3, 4, "north", ["FROGS: lead", "them in through", "this door", "(close it)"])
+    label(d, 9, 3, 12, "south", ["OUTPUT:", "froglights", "(chest below)"])
+    d.set(5, 1, 3, "polished_blackstone")            # full block under the lectern
+    guide(d, 5, 2, 3, "south", "Froglight Farm Guide", [
+        "FROGLIGHT FARM\n\nMakes froglights, automatic: frogs eat small magma cubes, and each one "
+        "eaten drops a froglight. Colour by frog: warm = pearlescent, temperate = ochre, cold = "
+        "verdant.",
+        "BRING\n- 3 frogs, one of each kind (a frog's kind comes from the biome it grew up in)\n- "
+        "leads\n\nBUILD it in the Nether, in a BASALT DELTAS biome: magma cubes spawn on the roof "
+        "deck.",
+        "SETUP\n1. Lead the frogs into the pit through the door inside and close it.\n2. Go 24-32 "
+        "blocks away (mobs never spawn within 24 blocks of you, and far mobs despawn) and wait.",
+        "HOW IT WORKS\nMagma cubes spawn on the deck and hop into the hole above the pit. Frogs eat "
+        "the small ones; the froglight drops on the hopper floor and goes to the chest behind the "
+        "pit.",
+        "TIPS\n- Big and medium cubes are not eaten: kill them to split them.\n- Frogs can't jump "
+        "out of the pit.\n- Keep the chunk loaded."])
     # test: frogs in the pit, magma cubes (random sizes: about 1 in 3 is small) put where they land from the deck
     d.farm_test(expect={"minecraft:pearlescent_froglight": 2}, ticks=3000, dimension="nether",
                 spawns=[("minecraft:frog", 7, 2, 8, 3), ("minecraft:magma_cube", 6, 2, 7, 9),
