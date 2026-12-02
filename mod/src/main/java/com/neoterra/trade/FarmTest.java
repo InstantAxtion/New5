@@ -312,6 +312,11 @@ final class FarmTest
                     for (int n = 0; n < a.get(4).getAsInt(); n++)
                     {
                         final Entity ent = type.spawn(level, p, MobSpawnType.COMMAND);
+                        // optional 6th value "baby": spawn a baby (calf, chick, ...) that grows up in the farm
+                        if (a.size() > 5 && a.get(5).getAsBoolean() && ent instanceof net.minecraft.world.entity.AgeableMob am)
+                        {
+                            am.setAge(-24000);
+                        }
                         if (ent instanceof Mob m && m.getType().getCategory().isFriendly())
                         {
                             m.setPersistenceRequired();

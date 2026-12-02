@@ -921,6 +921,24 @@ def glowlichen(pack, rel, L):
 
 
 # ================================================================================================ chorus
+def grown_chorus(d, cx, cz):
+    """A full-grown starter chorus plant on the pad (cx,3,cz): trunk y4..12 and four one-block branches (west y6,
+    south y7, north y8, east y10), dead (age 5, finished) flowers on every tip - the first harvest; after it the
+    player replants flowers."""
+    def plant(**c):
+        k = {n: "true" if c.get(n) else "false" for n in ("down", "east", "north", "south", "up", "west")}
+        return "chorus_plant[" + ",".join(f"{n}={v}" for n, v in k.items()) + "]"
+    branches = {6: ("west", -1, 0), 7: ("south", 0, 1), 8: ("north", 0, -1), 10: ("east", 1, 0)}
+    back = {"west": "east", "east": "west", "north": "south", "south": "north"}
+    for y in range(4, 13):
+        side = branches.get(y, (None,))[0]
+        d.set(cx, y, cz, plant(down=True, up=True, **({side: True} if side else {})))
+    d.set(cx, 13, cz, "chorus_flower[age=5]")
+    for y, (side, dx, dz) in branches.items():
+        d.set(cx + dx, y, cz + dz, plant(up=True, **{back[side]: True}))
+        d.set(cx + dx, y + 1, cz + dz, "chorus_flower[age=5]")
+
+
 @design("chorusfarm")
 def chorusfarm(pack, rel, L):
     """Chorus fruit farm for the End: three chorus plants grow in glass shafts, a button cuts them, hoppers collect.
@@ -934,7 +952,8 @@ def chorusfarm(pack, rel, L):
     (8,2,7) runs down into the cellar line; every pad observer pulses (on the line's rising and falling edge - the
     second stroke finds nothing left), the pistons break the base block and the whole plant falls
     apart (chorus plants that lose their support break on the next tick and drop 0-1 chorus fruit each). The chorus flower drops nothing
-    when broken by a piston (its loot needs an entity) - REPLANT a chorus flower on each end stone after a harvest:
+    when broken by a piston (its loot needs an entity) - REPLANT a chorus flower on each end stone after a harvest
+    (the builder places full-grown starter plants - grown_chorus - so the first press harvests at once):
     chorus cannot be replanted by any vanilla machine, so this farm is semi-automatic.
     Collection: cellar hoppers -> west pad: barrel (2,1,9); middle + east pads: line z11 -> barrel (18,1,9)."""
     d = Design(pack, rel, size=(21, 20, 18), gy=1, paving="end_stone")
@@ -956,7 +975,7 @@ def chorusfarm(pack, rel, L):
             d.set(x, 3, z, "mud")
             d.set(x, 2, z, hopper("down"))
         d.set(cx, 3, cz, "end_stone")
-        d.set(cx, 4, cz, "chorus_flower[age=0]")
+        grown_chorus(d, cx, cz)
         d.set(cx + 1, 3, cz, observer("down"))
         d.set(cx + 1, 4, cz, piston("west"))
         d.set(cx, 2, cz, "rail[shape=north_south,waterlogged=false]")
@@ -1030,7 +1049,7 @@ def chorusfarm(pack, rel, L):
         ["CHORUS FARM", "Semi-automatic", "Makes: chorus", "fruit. THE END"],
         ["BRING: 3 chorus", "flowers, 3", "hopper", "minecarts"],
         ["SETUP: 1. Cart", "on the rail", "under each end", "stone pad"],
-        ["2. Plant the", "flowers. 3.", "When grown,", "press button"],
+        ["2. Press to cut", "the starter", "plants, replant", "flowers, wait"],
         ["OUTPUT:", "barrels in the", "floor, west +", "east ends"]], cx=10)
     label(d, 8, 4, 6, "north", ["PRESS: harvest", "when grown", "(cuts all 3", "plants once)"])
     for cx in pads:
@@ -1042,9 +1061,9 @@ def chorusfarm(pack, rel, L):
         "cuts their base and they fall apart into fruit. You replant.\n\nBring: 3 chorus flowers, 3 hopper "
         "minecarts.",
         "SETUP\n1. In each shaft, break the end stone pad, put a hopper minecart on the rail under it, put the "
-        "end stone back.\n2. Plant a chorus flower on each end stone pad.\n3. Let the plants grow tall.",
-        "4. When the plants are grown (they stop growing, the flowers on top turn dark), press the button in "
-        "the hall (sign PRESS: harvest when grown). Each press cuts all 3 plants once.",
+        "end stone back.\n2. The builder places 3 full-grown plants: press the button for the first harvest.",
+        "USE\n3. Plant a chorus flower on each pad and let them grow.\n4. When grown (no more growth, the "
+        "top flowers turn dark), press the button in the hall. Each press cuts all 3 plants once.",
         "HOW IT WORKS\nThe piston beside each base breaks the bottom block; the rest of the plant breaks and "
         "drops fruit. It falls on the end stone (the hopper cart pulls it through) or the mud ring (hoppers "
         "under it) and runs to the OUTPUT barrels.",
