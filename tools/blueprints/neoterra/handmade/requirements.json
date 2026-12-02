@@ -6529,6 +6529,28 @@
   "yard": {},
   "yard_seats": 0
  },
+ "decorations/trading/tradinghall.blueprint": {
+  "base": "tradinghall",
+  "beds": 0,
+  "bookshelves": 0,
+  "cluster": null,
+  "floor_items": 0,
+  "hut": "minecolonies:decorationcontroller",
+  "items": {},
+  "level": 1,
+  "nocap": true,
+  "packs": [
+   "Farmworks"
+  ],
+  "piece": true,
+  "racks": 0,
+  "seats": 0,
+  "spots": {},
+  "tagreq": {},
+  "tags": [],
+  "yard": {},
+  "yard_seats": 0
+ },
  "decorations/xpfarms/creeperfarm.blueprint": {
   "base": "creeperfarm",
   "beds": 0,

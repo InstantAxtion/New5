@@ -495,6 +495,29 @@ final class FarmTest
                     ok &= n >= m.get(4).getAsInt();
                 }
             }
+            // living mobs at the end: [entity id, at least n, optional "employed" (villagers with a job)]
+            final JsonArray ents = f.spec.getAsJsonArray("entities");
+            if (ents != null && f.built)
+            {
+                final net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(f.origin).expandTowards(f.sx, f.sy + 4, f.sz).inflate(2);
+                for (final JsonElement e : ents)
+                {
+                    final JsonArray q = e.getAsJsonArray();
+                    final EntityType<?> type = EntityType.byString(q.get(0).getAsString()).orElse(null);
+                    final boolean employed = q.size() > 2 && q.get(2).getAsString().equals("employed");
+                    int n = 0;
+                    for (final Entity ent : level.getEntities((Entity) null, box, x -> x.getType() == type && x.isAlive()))
+                    {
+                        if (!employed || (ent instanceof net.minecraft.world.entity.npc.Villager v
+                            && !v.getVillagerData().getProfession().equals(net.minecraft.world.entity.npc.VillagerProfession.NONE)))
+                        {
+                            n++;
+                        }
+                    }
+                    sb.append(q.get(0).getAsString().replace("minecraft:", "")).append(employed ? " (employed) " : " ").append(n).append('/').append(q.get(1).getAsInt()).append(", ");
+                    ok &= n >= q.get(1).getAsInt();
+                }
+            }
             final JsonArray blocks = f.spec.getAsJsonArray("blocks");
             if (blocks != null && !blocks.isEmpty())
             {
