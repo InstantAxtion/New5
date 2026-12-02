@@ -1,5 +1,226 @@
 {
  "farms": {
+  "decorations/animalfarms/autochickens.blueprint": {
+   "blocks": [],
+   "blocks_min": 0,
+   "dimension": null,
+   "entities": [],
+   "expect": {
+    "minecraft:cooked_chicken": 1,
+    "minecraft:egg": 4
+   },
+   "inputs": {
+    "-4,7,9": [
+     [
+      "minecraft:wheat_seeds",
+      64
+     ]
+    ]
+   },
+   "mine": [],
+   "outputs": [
+    "4,1,8",
+    "-3,1,9"
+   ],
+   "presses": [],
+   "spawns": [
+    [
+     "minecraft:chicken",
+     -1,
+     6,
+     9,
+     4
+    ],
+    [
+     "minecraft:chicken",
+     0,
+     6,
+     9,
+     2
+    ],
+    [
+     "minecraft:chicken",
+     -3,
+     3,
+     10,
+     3
+    ],
+    [
+     "minecraft:hopper_minecart",
+     -3,
+     2,
+     10,
+     1
+    ]
+   ],
+   "ticks": 26000
+  },
+  "decorations/animalfarms/autocows.blueprint": {
+   "blocks": [],
+   "blocks_min": 0,
+   "dimension": null,
+   "entities": [],
+   "expect": {
+    "minecraft:cooked_beef": 3
+   },
+   "inputs": {
+    "-4,7,9": [
+     [
+      "minecraft:wheat",
+      64
+     ]
+    ]
+   },
+   "mine": [],
+   "outputs": [
+    "4,1,7"
+   ],
+   "presses": [],
+   "spawns": [
+    [
+     "minecraft:cow",
+     -1,
+     6,
+     9,
+     4
+    ],
+    [
+     "minecraft:cow",
+     0,
+     6,
+     9,
+     3
+    ]
+   ],
+   "ticks": 30000
+  },
+  "decorations/animalfarms/autopigs.blueprint": {
+   "blocks": [],
+   "blocks_min": 0,
+   "dimension": null,
+   "entities": [],
+   "expect": {
+    "minecraft:cooked_porkchop": 2
+   },
+   "inputs": {
+    "-4,7,9": [
+     [
+      "minecraft:carrot",
+      64
+     ]
+    ]
+   },
+   "mine": [],
+   "outputs": [
+    "4,1,7"
+   ],
+   "presses": [],
+   "spawns": [
+    [
+     "minecraft:pig",
+     -1,
+     6,
+     9,
+     4
+    ],
+    [
+     "minecraft:pig",
+     0,
+     6,
+     9,
+     3
+    ],
+    [
+     "minecraft:hopper_minecart",
+     3,
+     2,
+     6,
+     1
+    ]
+   ],
+   "ticks": 30000
+  },
+  "decorations/animalfarms/autosheep.blueprint": {
+   "blocks": [],
+   "blocks_min": 0,
+   "dimension": null,
+   "entities": [],
+   "expect": {
+    "minecraft:white_wool": 6
+   },
+   "inputs": {
+    "-1,5,8": [
+     [
+      "minecraft:shears",
+      1
+     ]
+    ],
+    "-2,5,8": [
+     [
+      "minecraft:shears",
+      1
+     ]
+    ],
+    "-3,5,8": [
+     [
+      "minecraft:shears",
+      1
+     ]
+    ],
+    "-5,4,6": [
+     [
+      "minecraft:wheat",
+      64
+     ]
+    ],
+    "0,5,8": [
+     [
+      "minecraft:shears",
+      1
+     ]
+    ],
+    "1,5,8": [
+     [
+      "minecraft:shears",
+      1
+     ]
+    ],
+    "2,5,8": [
+     [
+      "minecraft:shears",
+      1
+     ]
+    ],
+    "3,5,8": [
+     [
+      "minecraft:shears",
+      1
+     ]
+    ]
+   },
+   "mine": [],
+   "outputs": [
+    "-4,1,8"
+   ],
+   "presses": [],
+   "spawns": [
+    [
+     "minecraft:sheep",
+     0,
+     3,
+     6,
+     4
+    ],
+    [
+     "minecraft:sheep",
+     0,
+     3,
+     10,
+     2
+    ]
+   ],
+   "ticks": 12000
+  },
   "decorations/craftfarms/storagehub.blueprint": {
    "blocks": [],
    "blocks_min": 0,
@@ -172,6 +393,178 @@
    "presses": [],
    "spawns": [],
    "ticks": 5000
+  },
+  "decorations/resourcefarms/autobasalt.blueprint": {
+   "blocks": [],
+   "blocks_min": 0,
+   "dimension": null,
+   "entities": [],
+   "expect": {
+    "minecraft:basalt": 48
+   },
+   "inputs": {},
+   "mine": [],
+   "outputs": [
+    "-4,0,6"
+   ],
+   "presses": [],
+   "spawns": [
+    [
+     "minecraft:hopper_minecart",
+     -3,
+     1,
+     9,
+     1
+    ],
+    [
+     "minecraft:hopper_minecart",
+     -1,
+     1,
+     9,
+     1
+    ],
+    [
+     "minecraft:hopper_minecart",
+     1,
+     1,
+     9,
+     1
+    ],
+    [
+     "minecraft:hopper_minecart",
+     3,
+     1,
+     9,
+     1
+    ]
+   ],
+   "ticks": 2400
+  },
+  "decorations/resourcefarms/autocobble.blueprint": {
+   "blocks": [],
+   "blocks_min": 0,
+   "dimension": null,
+   "entities": [],
+   "expect": {
+    "minecraft:cobblestone": 64
+   },
+   "inputs": {},
+   "mine": [],
+   "outputs": [
+    "-4,1,7"
+   ],
+   "presses": [],
+   "spawns": [],
+   "ticks": 2400
+  },
+  "decorations/resourcefarms/autoconcrete.blueprint": {
+   "blocks": [],
+   "blocks_min": 0,
+   "dimension": null,
+   "entities": [],
+   "expect": {
+    "minecraft:white_concrete": 48
+   },
+   "inputs": {
+    "-1,2,8": [
+     [
+      "minecraft:white_concrete_powder",
+      64
+     ]
+    ],
+    "-2,2,8": [
+     [
+      "minecraft:white_concrete_powder",
+      64
+     ]
+    ],
+    "-3,2,8": [
+     [
+      "minecraft:white_concrete_powder",
+      64
+     ]
+    ],
+    "0,2,8": [
+     [
+      "minecraft:white_concrete_powder",
+      64
+     ]
+    ],
+    "1,2,8": [
+     [
+      "minecraft:white_concrete_powder",
+      64
+     ]
+    ],
+    "2,2,8": [
+     [
+      "minecraft:white_concrete_powder",
+      64
+     ]
+    ]
+   },
+   "mine": [],
+   "outputs": [
+    "-4,1,7"
+   ],
+   "presses": [],
+   "spawns": [],
+   "ticks": 2400
+  },
+  "decorations/resourcefarms/autostone.blueprint": {
+   "blocks": [],
+   "blocks_min": 0,
+   "dimension": null,
+   "entities": [],
+   "expect": {
+    "minecraft:stone": 24
+   },
+   "inputs": {
+    "-1,1,8": [
+     [
+      "minecraft:coal",
+      16
+     ]
+    ],
+    "-2,1,8": [
+     [
+      "minecraft:coal",
+      16
+     ]
+    ],
+    "-3,1,8": [
+     [
+      "minecraft:coal",
+      16
+     ]
+    ],
+    "0,1,8": [
+     [
+      "minecraft:coal",
+      16
+     ]
+    ],
+    "1,1,8": [
+     [
+      "minecraft:coal",
+      16
+     ]
+    ],
+    "2,1,8": [
+     [
+      "minecraft:coal",
+      16
+     ]
+    ]
+   },
+   "mine": [],
+   "outputs": [
+    "3,3,8",
+    "3,0,8"
+   ],
+   "presses": [],
+   "spawns": [],
+   "ticks": 3000
   }
  },
  "pack": "Farmworks Quark"

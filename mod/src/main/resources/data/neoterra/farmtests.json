@@ -2888,6 +2888,131 @@
    "spawns": [],
    "ticks": 1200
   },
+  "decorations/trading/tradinghall.blueprint": {
+   "blocks": [],
+   "blocks_min": 0,
+   "dimension": null,
+   "entities": [
+    [
+     "minecraft:villager",
+     15,
+     "employed"
+    ]
+   ],
+   "expect": {},
+   "inputs": {},
+   "mine": [],
+   "outputs": [],
+   "presses": [],
+   "spawns": [
+    [
+     "minecraft:villager",
+     -5,
+     2,
+     7,
+     1
+    ],
+    [
+     "minecraft:villager",
+     -3,
+     2,
+     7,
+     1
+    ],
+    [
+     "minecraft:villager",
+     -1,
+     2,
+     7,
+     1
+    ],
+    [
+     "minecraft:villager",
+     1,
+     2,
+     7,
+     1
+    ],
+    [
+     "minecraft:villager",
+     3,
+     2,
+     7,
+     1
+    ],
+    [
+     "minecraft:villager",
+     5,
+     2,
+     7,
+     1
+    ],
+    [
+     "minecraft:villager",
+     7,
+     2,
+     7,
+     1
+    ],
+    [
+     "minecraft:villager",
+     -5,
+     2,
+     13,
+     1
+    ],
+    [
+     "minecraft:villager",
+     -3,
+     2,
+     13,
+     1
+    ],
+    [
+     "minecraft:villager",
+     -1,
+     2,
+     13,
+     1
+    ],
+    [
+     "minecraft:villager",
+     1,
+     2,
+     13,
+     1
+    ],
+    [
+     "minecraft:villager",
+     3,
+     2,
+     13,
+     1
+    ],
+    [
+     "minecraft:villager",
+     5,
+     2,
+     13,
+     1
+    ],
+    [
+     "minecraft:villager",
+     7,
+     2,
+     13,
+     1
+    ],
+    [
+     "minecraft:villager",
+     10,
+     2,
+     10,
+     1
+    ]
+   ],
+   "ticks": 3000
+  },
   "decorations/xpfarms/creeperfarm.blueprint": {
    "blocks": [],
    "blocks_min": 0,
