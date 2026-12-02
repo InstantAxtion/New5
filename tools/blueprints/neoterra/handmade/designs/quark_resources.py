@@ -222,12 +222,17 @@ def entrance(d, door_x, Z1, signs, cx=None):
         d.set(x, 2, Z1 - 1, FENCE)
         lantern(d, x, 3, Z1 - 1, hanging=False)
     # board: left of the door seen from outside (= east side, x > door_x), reading towards the door
-    board(d, door_x + 1 + len(signs), 4, Z1 - 1, "north", signs) if False else None
     n = len(signs)
     board(d, door_x + n, 4, Z1 - 1, "north", signs)
 
 
-QUARK_NOTE = "Needs the Quark mod (iron rod"
+def lights(d, xs, Z1, Z2, top, z_lamp=4):
+    """Log tie beams across the room under the roof (y = top) with a hanging lantern under each."""
+    for x in xs:
+        for z in range(Z1 + 1, Z2):
+            if d.air(x, top, z):
+                d.set(x, top, z, logb("z"))
+        lantern(d, x, top - 1, z_lamp)
 
 
 # ================================================================================================ cobblestone
@@ -263,7 +268,7 @@ def autocobble(pack, rel, L):
     d = Design(pack, rel, size=(17, 16, 14), gy=1, paving="grass_block")
     X1, Z1, X2, Z2, top = 1, 2, 15, 12, 7
     cx = 9
-    shell(d, X1, Z1, X2, Z2, top, cx, windows=[(11, Z1), (12, Z1), (13, Z1), (X1, 5), (X2, 5), (X2, 9)])
+    shell(d, X1, Z1, X2, Z2, top, cx, windows=[(3, Z1), (4, Z1), (6, Z1), (7, Z1), (X1, 5), (X2, 5)])
     xs = list(range(6, 12))
     gz = 9
     d.fill(5, 2, 7, 12, 5, 11, SB)                 # machine block
@@ -281,6 +286,33 @@ def autocobble(pack, rel, L):
     d.set(5, 2, 8, hopper("north"))
     output(d, 5, 2, 7, "north")
     d.set(5, 3, 7, SB)
+    # ---- finish: lights, storage corner, signs, guide
+    lights(d, (8, 12), Z1, Z2, top)
+    lantern(d, 3, 4, 4)
+    d.set(14, 2, 6, "stonecutter[facing=west]")
+    d.set(14, 2, 7, "crafting_table")
+    d.set(14, 2, 3, "barrel[facing=up,open=false]")
+    entrance(d, cx, Z1, [["COBBLESTONE", "GENERATOR", "Fully automatic", "Makes: cobble"],
+                         ["BRING:", "nothing", "Needs the", "QUARK mod"],
+                         ["SETUP: none.", "Lava, water,", "iron rods and", "clock are built"],
+                         ["Runs while the", "chunk is loaded", "About 5000", "cobble an hour"],
+                         ["OUTPUT:", "chest inside", "on the left,", "by the machine"]])
+    label(d, 5, 3, 6, "north", ["OUTPUT", "cobblestone", "chest below"])
+    label(d, 8, 5, 6, "north", ["GENERATOR", "lava + water", "behind glass.", "Don't break it!"])
+    label(d, 4, 4, 9, "west", ["CLOCK above:", "runs by itself.", "Leave the", "redstone alone"])
+    guide(d, 13, 2, 4, "west", "Cobblestone Generator", [
+        "COBBLESTONE\nGENERATOR\n\nFully automatic: makes cobblestone and puts it in the chest.\n\nRate: 6 blocks "
+        "every 4 seconds, about 5000 an hour.\n\nNeeds the QUARK mod (iron rods).",
+        "BRING\n\nNothing. The lava, the water, the iron rods and the clock are all part of the building.\n\n"
+        "Just empty the chest now and then.",
+        "SETUP\n\n1. Let the colony builder finish (it places the lava and water).\n2. Look through the glass: water "
+        "must fall in all 6 slots.\n3. Done. It starts by itself.",
+        "HOW IT WORKS\n\nLava flows next to falling water and turns into cobblestone. A redstone clock pushes 6 "
+        "Quark iron rods down onto the blocks; a rod breaks the block it is pushed into, and the drop falls into a "
+        "hopper.",
+        "TIPS\n\n- It only runs while the chunk is loaded.\n- Full chest? The hoppers fill up and the machine "
+        "waits; nothing breaks.\n- Never break the glass or the stone around the lava.",
+    ])
     d.hut(cx, 1, 0)
     d.farm_test(expect={"minecraft:cobblestone": 64}, ticks=2400)
     return d
@@ -298,7 +330,7 @@ def autobasalt(pack, rel, L):
     d = Design(pack, rel, size=(19, 17, 14), gy=1, paving="grass_block")
     X1, Z1, X2, Z2, top = 1, 2, 17, 12, 8
     cx = 9
-    shell(d, X1, Z1, X2, Z2, top, cx, windows=[(12, Z1), (13, Z1), (14, Z1), (X1, 5), (X2, 5)])
+    shell(d, X1, Z1, X2, Z2, top, cx, windows=[(3, Z1), (4, Z1), (6, Z1), (7, Z1), (X1, 5), (X2, 5)])
     xs = [6, 8, 10, 12]
     gz, gy = 9, 4
     d.fill(5, 1, 7, 13, gy + 1, 11, SB)
@@ -322,6 +354,35 @@ def autobasalt(pack, rel, L):
     for z in (gz, 8, 7):
         d.set(5, 1, z, hopper("north"))
     output(d, 5, 1, 6, "north")
+    # cart slots: a low niche in front of every rail
+    for x in xs:
+        d.clear(x, 2, 7, x, 3, 8)
+    # ---- finish
+    lights(d, (8, 13), Z1, Z2, top)
+    lantern(d, 3, 5, 4)
+    d.set(16, 2, 7, "stonecutter[facing=west]")
+    d.set(16, 2, 3, chest("west"))
+    entrance(d, cx, Z1, [["BASALT", "GENERATOR", "Fully automatic", "Makes: basalt"],
+                         ["BRING:", "4 hopper", "minecarts", "Needs QUARK mod"],
+                         ["SETUP:", "1. Put a hopper", "minecart on the", "rail in each"],
+                         ["of the 4 low", "slots inside.", "2. Done - runs", "by itself"],
+                         ["OUTPUT:", "chest in the", "floor inside,", "on the left"]])
+    label(d, 5, 3, 6, "north", ["OUTPUT", "basalt: chest", "in the floor", "below me"])
+    label(d, 7, 3, 6, "north", ["HOPPER MINECART", "on the rail in", "each low slot", "(4 in all)"])
+    label(d, 9, 5, 6, "north", ["GENERATOR", "lava, soul soil", "and blue ice.", "Don't break it!"])
+    label(d, 4, 5, 9, "west", ["CLOCK above:", "runs by itself.", "Leave the", "redstone alone"])
+    guide(d, 15, 2, 4, "west", "Basalt Generator", [
+        "BASALT GENERATOR\n\nFully automatic: makes basalt and puts it in the chest.\n\nRate: 4 blocks every "
+        "4 seconds, about 3400 an hour.\n\nNeeds the QUARK mod (iron rods).",
+        "BRING\n\n4 hopper minecarts (a hopper on a minecart).\n\nNothing else: lava, soul soil, blue ice, rods "
+        "and clock are part of the building.",
+        "SETUP\n\n1. Let the colony builder finish (it places the lava).\n2. In each of the 4 low slots at the "
+        "machine put a hopper minecart on the rail.\n3. Done.",
+        "HOW IT WORKS\n\nLava flowing over soul soil next to blue ice turns into basalt. Quark iron rods, pushed down "
+        "by pistons on a clock, break it. The hopper minecart under the soul soil pulls the drop through the block.",
+        "TIPS\n\n- No cart = that slot's basalt piles up on the soul soil and is lost.\n- Works in any "
+        "dimension.\n- Polished basalt: use the stonecutter.\n- Never mine the soul soil or blue ice.",
+    ])
     d.hut(cx, 1, 0)
     d.farm_test(expect={"minecraft:basalt": 48}, ticks=2400,
                 spawns=[("minecraft:hopper_minecart", x, 2, gz, 1) for x in xs])
@@ -342,7 +403,7 @@ def autoconcrete(pack, rel, L):
     d = Design(pack, rel, size=(17, 16, 14), gy=1, paving="grass_block")
     X1, Z1, X2, Z2, top = 1, 2, 15, 12, 7
     cx = 9
-    shell(d, X1, Z1, X2, Z2, top, cx, windows=[(11, Z1), (12, Z1), (13, Z1), (X1, 5), (X2, 5), (X2, 9)])
+    shell(d, X1, Z1, X2, Z2, top, cx, windows=[(3, Z1), (4, Z1), (6, Z1), (7, Z1), (X1, 5), (X2, 5)])
     xs = list(range(6, 12))
     gz = 9
     d.fill(5, 2, 8, 12, 5, 11, SB)
@@ -368,6 +429,32 @@ def autoconcrete(pack, rel, L):
     d.set(5, 2, gz, hopper("north"))
     d.set(5, 2, 8, hopper("north"))
     output(d, 5, 2, 7, "north")
+    # ---- finish
+    lights(d, (8, 12), Z1, Z2, top)
+    lantern(d, 3, 4, 4)
+    d.set(14, 2, 3, chest("west"))
+    d.set(14, 2, 4, chest("west"))
+    d.set(14, 2, 7, "crafting_table")
+    entrance(d, cx, Z1, [["CONCRETE", "MAKER", "Fully automatic", "Makes: concrete"],
+                         ["BRING:", "concrete powder", "(any colour)", "Needs QUARK mod"],
+                         ["SETUP:", "Put the powder", "into the 6", "dispensers"],
+                         ["One colour per", "dispenser is", "tidiest. Runs", "by itself"],
+                         ["OUTPUT:", "chest inside", "on the left,", "by the machine"]])
+    label(d, 5, 3, 7, "north", ["OUTPUT", "concrete", "chest below"])
+    label(d, 8, 5, 7, "north", ["INPUT:", "concrete powder", "into the 6", "dispensers"])
+    label(d, 4, 4, 9, "west", ["CLOCK above:", "runs by itself.", "Leave the", "redstone alone"])
+    guide(d, 13, 2, 4, "west", "Concrete Maker", [
+        "CONCRETE MAKER\n\nFully automatic: turns concrete powder into concrete and puts it in the chest."
+        "\n\nRate: up to 6 blocks every 4 seconds.\n\nNeeds the QUARK mod.",
+        "BRING\n\nConcrete powder, any colour (craft: 4 sand + 4 gravel + 1 dye).\n\nA dispenser holds 9 "
+        "stacks = 576 blocks.",
+        "SETUP\n\n1. Let the colony builder finish (it places the water behind the machine).\n2. Put powder into "
+        "the 6 dispensers.\n3. Done. It starts by itself.",
+        "HOW IT WORKS\n\nQuark lets a dispenser PLACE blocks: it puts the powder next to falling water, where it "
+        "hardens at once. A piston pushes a Quark iron rod onto it and breaks it; the block drops into a hopper.",
+        "TIPS\n\n- Mixed colours in one dispenser come out mixed.\n- Empty dispensers just wait.\n- Never break "
+        "the stone over the water or the glass in front.",
+    ])
     d.hut(cx, 1, 0)
     d.farm_test(expect={"minecraft:white_concrete": 48}, ticks=2400,
                 inputs={(x, 3, gz - 1): [("minecraft:white_concrete_powder", 64)] for x in xs})
@@ -392,7 +479,7 @@ def autostone(pack, rel, L):
     d = Design(pack, rel, size=(17, 17, 14), gy=1, paving="grass_block")
     X1, Z1, X2, Z2, top = 1, 2, 15, 12, 9
     cx = 9
-    shell(d, X1, Z1, X2, Z2, top, cx, windows=[(11, Z1), (12, Z1), (13, Z1), (X1, 5), (X2, 5)])
+    shell(d, X1, Z1, X2, Z2, top, cx, windows=[(3, Z1), (4, Z1), (6, Z1), (7, Z1), (X1, 5), (X2, 5)])
     gy, gz = 5, 9
     gs = [6, 8, 9, 11]
     d.fill(5, 4, 8, 12, 7, 11, SB)
@@ -421,6 +508,36 @@ def autostone(pack, rel, L):
     torch_clock(d, 4, 7, 11)                           # B (4,7,11), loop over x3..4 z5..10
     d.set(5, 7, 11, DEW)
     d.set(12, 7, 11, "chiseled_stone_bricks")
+    # ---- finish
+    for y in (2, 3):
+        d.set(5, y, 8, SB)
+    d.set(12, 3, 8, SB)
+    d.set(12, 2, 8, AIR)
+    lights(d, (8, 12), Z1, Z2, top)
+    lantern(d, 3, 6, 4)
+    d.set(14, 2, 3, chest("west"))
+    d.set(14, 2, 4, "furnace[facing=west,lit=false]")
+    d.set(14, 2, 5, "stonecutter[facing=west]")
+    entrance(d, cx, Z1, [["STONE WORKS", "Fully automatic", "Makes: stone", "(and cobble)"],
+                         ["BRING:", "coal or other", "fuel for 6", "furnaces"],
+                         ["SETUP:", "Put fuel into", "the 6 hoppers", "at the furnaces"],
+                         ["Needs the", "QUARK mod.", "Runs while the", "chunk is loaded"],
+                         ["OUTPUT:", "stone: chest in", "the floor, at", "the right end"]])
+    label(d, 5, 3, 7, "north", ["FUEL: coal", "into the 6", "hoppers at the", "furnace fronts"])
+    label(d, 12, 3, 7, "north", ["STONE: chest in", "the floor below", "COBBLE extra:", "chest above"])
+    label(d, 8, 5, 7, "north", ["GENERATOR", "makes STONE.", "Iron rods drop", "it as COBBLE"])
+    guide(d, 13, 2, 4, "west", "Stone Works", [
+        "STONE WORKS\n\nFully automatic: a stone generator, Quark iron rods break it, 6 furnaces smelt the "
+        "drops back into stone.\n\nNeeds the QUARK mod.",
+        "WHY FURNACES?\n\nAn iron rod breaks blocks without a tool, so stone drops COBBLESTONE (no silk touch). "
+        "The furnaces turn it back into stone: about 1800 stone an hour.",
+        "BRING\n\nFuel: coal, charcoal, coal blocks... into the 6 hoppers in front of the furnaces. 1 coal "
+        "smelts 8 blocks.\n\nWithout fuel you still get cobblestone.",
+        "SETUP\n\n1. Let the colony builder finish (lava + water).\n2. Fill the 6 fuel hoppers.\n3. Done.\n\n"
+        "OUTPUT: stone in the chest in the floor, spare cobble in the chest above it.",
+        "SMOOTH STONE\n\nPut stone and fuel into the furnace by the door: stone smelts into smooth stone.\n\n"
+        "TIP: keep the chunk loaded; a full chest just stops the machine.",
+    ])
     d.hut(cx, 1, 0)
     d.farm_test(expect={"minecraft:stone": 24}, ticks=3000,
                 inputs={(x, 2, gz - 1): [("minecraft:coal", 16)] for x in range(6, 12)})
@@ -495,7 +612,7 @@ def autoclay(pack, rel, L):
     d = Design(pack, rel, size=(23, 15, 13), gy=1, paving="grass_block")
     X1, Z1, X2, Z2, top = 0, 2, 22, 11, 7
     cx = 11
-    shell(d, X1, Z1, X2, Z2, top, cx, windows=[(14, Z1), (15, Z1), (16, Z1), (X2, 5)])
+    shell(d, X1, Z1, X2, Z2, top, cx, windows=[(2, Z1), (3, Z1), (6, Z1), (7, Z1), (X2, 5)])
     d.fill(3, 1, 6, 20, 5, 10, SB)
     d.fill(3, 2, 6, 20, 3, 6, "polished_andesite")
     for x in range(3, 21):
@@ -524,6 +641,34 @@ def autoclay(pack, rel, L):
     d.fill(21, 2, 8, 21, 3, 9, SB)
     d.set(21, 3, 8, "spruce_planks")
     d.set(21, 3, 9, "spruce_planks")
+    # water basin to fill bottles (mud by hand: water bottle on dirt)
+    d.set(19, 1, 4, WATER)
+    # ---- finish
+    lights(d, (6, 11, 16), Z1, Z2, top)
+    lantern(d, 1, 3, 4)
+    d.set(21, 2, 3, chest("west"))
+    d.set(21, 2, 4, "barrel[facing=up,open=false]")
+    entrance(d, cx, Z1, [["CLAY WORKS", "Fully automatic", "Makes: clay", "balls"],
+                         ["BRING:", "MUD blocks", "(dirt + water", "bottle = mud)"],
+                         ["SETUP:", "Fill the MUD", "chest: steps at", "the right end"],
+                         ["Needs the", "QUARK mod.", "Runs while the", "chunk is loaded"],
+                         ["OUTPUT: clay", "balls in the", "chest in the", "floor, far left"]])
+    label(d, 21, 6, 9, "west", ["MUD IN:", "fill the chest", "behind me with", "mud blocks only"])
+    label(d, 1, 2, 5, "east", ["CLAY OUT:", "clay balls in", "the chest in", "the floor here"])
+    label(d, 8, 3, 5, "north", ["NOTE BLOCKS =", "clay sensors.", "Don't click or", "cover them"])
+    label(d, 19, 2, 3, "south", ["WATER BASIN:", "fill bottles,", "use them on", "dirt -> mud"])
+    guide(d, 14, 2, 4, "west", "Clay Works", [
+        "CLAY WORKS\n\nFully automatic: dries mud into clay and breaks it into clay balls.\n\nRate: about 35 "
+        "clay blocks (140 balls) an hour.\n\nNeeds the QUARK mod.",
+        "BRING\n\nMUD blocks. Make mud: fill a glass bottle at the basin by the door and use it on dirt. Mangrove "
+        "swamps have lots of mud too.\n\n1 mud = 4 clay balls.",
+        "SETUP\n\n1. Climb the steps at the right end.\n2. Fill the MUD chest.\n3. Done: 4 dispensers place the "
+        "mud, it dries on pointed dripstone.",
+        "HOW IT WORKS\n\nA note block sits on each mud block. When the mud turns to clay the note block's sound "
+        "changes; an observer sees it and fires a piston with a Quark iron rod that breaks the clay.",
+        "TIPS\n\n- ONLY mud in the chest: dirt would block a cell for good.\n- Never click or cover the note "
+        "blocks.\n- Drying takes a few minutes per block; keep the chunk loaded.",
+    ])
     d.hut(cx, 1, 0)
     d.farm_test(expect={"minecraft:clay_ball": 24}, ticks=9000,
                 inputs={(21, 6, 10): [("minecraft:mud", 64)]})

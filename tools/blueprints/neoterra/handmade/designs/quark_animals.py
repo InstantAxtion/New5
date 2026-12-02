@@ -129,25 +129,30 @@ def _rod_floor(d):
 
 
 def _cow_machine(d):
-    """COWS: calves fall from the rod floor into a WATER CHANNEL (y5, floor y4) under the pen: SOURCES along the
-    back row (z10), flowing north (z9, z8) and on into the CRAWLSPACE z7..5 - 1 block high, solid stone ceiling
-    (y6). The water carries every calf (no AI needed) to the north end. When a calf grows up there the grown cow's
-    eyes end up inside the stone ceiling: it suffocates. Beef and leather float north into the GRATES at z4 (y5
-    and y4: items fall through, animals and flowing water cannot pass) onto the hoppers (x,3,4) -> (10,3,4) ->
+    """COWS: calves fall from the rod floor into a WATER CHANNEL (y5, floor y4) under the pen. SOURCES at the south
+    end (z13, under stone), flowing north (levels 1..7: z12..6) under the pen (z10..8) and on into the CRAWLSPACE
+    z7..6 - 1 block high, solid stone ceiling (y6). The channel is long so that the water is shallow (<= 0.33)
+    where the calves reach the crawlspace: in deeper water they would swim up and bob against its ceiling. The
+    water carries every calf (no AI needed) to the north end. When a calf grows up there the grown cow's eyes end up
+    inside the stone ceiling: it suffocates. Beef and leather float north into the GRATES at z5 (y5 and y4: items
+    fall through, animals and flowing water cannot pass) onto the hoppers (x,3,5) -> (10,3,5) -> (11,3,5) ->
     (11,3,4) down -> chest (11,2,4)."""
     d.fill(5, 2, 4, 12, 6, 4, SB)
+    d.fill(5, 2, 12, 12, 6, 13, SB)
     _rod_floor(d)
     for x in range(6, 10):
-        d.set(x, 5, 10, WATER)                            # sources; z9..5: flow
-        for z in range(5, 8):
-            d.set(x, 5, z, AIR)                           # crawlspace (1 high)
-        d.set(x, 5, 4, GRATE)
-        d.set(x, 4, 4, GRATE)
-        d.set(x, 3, 4, hopper("east"))
-    for z in range(5, 11):
+        d.set(x, 5, 13, WATER)                            # sources; z12..6: flow
+        for z in range(6, 13):
+            if z not in (8, 9, 10):
+                d.set(x, 5, z, AIR)
+        d.set(x, 5, 5, GRATE)
+        d.set(x, 4, 5, GRATE)
+        d.set(x, 3, 5, hopper("east"))
+    for z in range(6, 13):
         d.set(5, 5, z, GL)
         d.set(10, 5, z, GL)
-    d.set(10, 3, 4, hopper("east"))
+    d.set(10, 3, 5, hopper("east"))
+    d.set(11, 3, 5, hopper("north"))
     d.set(11, 3, 4, hopper("down"))
     d.set(11, 2, 4, chest("north"))
     d.tag(11, 2, 4, "farm_output")
@@ -155,7 +160,8 @@ def _cow_machine(d):
 
 def _pig_machine(d):
     """PIGS: piglets fall from the rod floor into a WATER ROOM under the pen (y5, x6..9, z8..10, floor y4, 1 block
-    high: a grown pig fits). Water SOURCES along the west side (x6) flow east (x7..9: flow) and push every pig - no
+    high: a grown pig fits). Water SOURCES under the gallery (x4, z8..10) flow east (x5..9: flow, only 0.33 deep at
+    x9 so that piglets walk instead of swimming) and push every pig - no
     AI needed - against the east side x10, where each cell is a bottom slab half a block higher (y5):
       z8, z10 - CRAWL cells under solid stone (y6): 0.5 high. A piglet (0.45) is pushed / swims up onto the slab;
                 a grown pig does not fit. A piglet that grows up there has its eyes in the stone and suffocates
@@ -167,9 +173,14 @@ def _pig_machine(d):
     east onto the hopper floor (9,4,z). All -> (10,3,z) -> (10,3,9) -> (11,3,9) -> (12,3,9) down -> chest
     (12,2,9)."""
     _rod_floor(d)
+    d.set(3, 5, 8, SB)                                      # (3,5,9) planks, (3,5,10) a stair: both hold water
     for z in range(8, 11):
-        d.set(6, 5, z, WATER)                               # sources; x7..9: flow
-        d.set(5, 5, z, GL)
+        d.set(4, 4, z, SB)
+    d.set(4, 5, 7, SB)
+    d.set(4, 5, 11, SB)
+    for z in range(8, 11):
+        d.set(4, 5, z, WATER)                               # sources under the gallery; x5..9: flow
+        d.set(5, 5, z, AIR)
         d.set(9, 4, z, hopper("east"))
         d.set(10, 5, z, slab("stone_brick"))
         d.set(10, 6, z, LAVA if z == 9 else SB)
@@ -246,7 +257,7 @@ def _farm(pack, rel, kind):
     food = {"chicken": "seeds", "pig": "carrots", "cow": "wheat"}[kind]
     animal = {"chicken": "chickens", "pig": "pigs", "cow": "cows"}[kind]
     name = f"AUTO {animal.upper()}"
-    makes = {"chicken": ["Makes: eggs,", "cooked chicken"], "pig": ["Makes:", "porkchops"],
+    makes = {"chicken": ["Makes: eggs,", "cooked chicken"], "pig": ["Makes: cooked", "porkchops"],
              "cow": ["Makes: beef,", "leather"]}[kind]
     cart = kind == "chicken"
     approach(d, 8, Z1, [
@@ -259,7 +270,7 @@ def _farm(pack, rel, kind):
     label(d, 4, 9, 9, "west", ["FOOD:", {"chicken": "wheat seeds", "pig": "carrots or", "cow": "wheat"}[kind],
                                "potatoes" if kind == "pig" else "", "(fills trough)"])
     label(d, 4, 9, 10, "west", [f"{animal.upper()} IN", "through door,", "close it", ""])
-    meat = {"chicken": "cooked chicken", "pig": "porkchops", "cow": "beef, leather"}[kind]
+    meat = {"chicken": "cooked chicken", "pig": "cooked pork", "cow": "beef, leather"}[kind]
     if chick:
         label(d, 4, 3, 9, "west", ["OUTPUT:", "cooked chicken", "(chest below)", ""])
         d.set(4, 2, 12, SB)
@@ -284,8 +295,9 @@ def _farm(pack, rel, kind):
     else:
         how = ["HOW IT WORKS\nPigs eat at the trough and breed. The pen floor is iron rods: a pig always stands "
                "on a rod, a piglet slips between them and falls into the water room below.",
-               "The water pushes the piglets into low stalls (half a block high). A grown pig has no room there "
-               "and dies. A grown pig left in the water is pushed into the lava block. Hoppers take the meat."]
+               "The shallow water pushes every grown pig into the lava block on the east side: it burns and drops "
+               "cooked porkchops. Piglets fit under the lava; the low stalls beside it kill the odd one that "
+               "grows up inside (raw). Hoppers take the meat."]
     guide(d, 14, 2, 5, "west", f"{name.title()} Guide", [
         f"{name}\n\nNeeds the Quark mod (feeding trough).\nMakes {meat}" +
         (" and eggs" if chick else "") + ", fully automatic. A baby needs 20 minutes to grow up.",
@@ -313,7 +325,7 @@ def _farm(pack, rel, kind):
                     inputs={(4, 8, 9): [(seed, 64)]},
                     spawns=[(mob, 7, 7, 9, 4), (mob, 8, 7, 9, 3, True)], entities=[(mob, 7)])
     else:
-        d.farm_test(expect={"minecraft:porkchop": 2}, ticks=30000,
+        d.farm_test(expect={"minecraft:cooked_porkchop": 3}, ticks=30000,
                     inputs={(4, 8, 9): [(seed, 64)]},
                     spawns=[(mob, 7, 7, 9, 4), (mob, 8, 7, 9, 3, True)], entities=[(mob, 7)])
     return d
@@ -336,7 +348,7 @@ def autochickens(pack, rel, L):
 
 @design("autopigs")
 def autopigs(pack, rel, L):
-    """Automatic pigs (porkchops, raw + some cooked): Quark trough breeding, iron-rod pen floor (piglets fall
+    """Automatic pigs (cooked porkchops, a few raw): Quark trough breeding, iron-rod pen floor (piglets fall
     through), a water room pushes them into 0.5-high suffocation stalls / one lava blade. See _shell, _rod_floor
     and _pig_machine."""
     return _farm(pack, rel, "pig")

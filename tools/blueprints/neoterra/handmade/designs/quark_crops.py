@@ -240,40 +240,39 @@ def front(d, door_x, Z1, cx, signs):
 def autotrees(pack, rel, L):
     """Automatic BIRCH tree farm: a dispenser plants the sapling and bone-meals it, iron rods break the logs.
 
-    Birch: a straight 5-7 log trunk, no branches. One tree at T = (8, y4, 10) on dirt.
-    Level 0 (y4, the sapling's level - here the tree allows neighbours):
-      * dispenser D (7,4,10) facing east holds birch saplings AND bone meal: a dispenser shoots a random filled
-        slot; a sapling is only placed when the cell is empty, bone meal only works on the sapling - every other
-        shot fails quietly and costs nothing.
-      * the bottom log is PULLED out north by the sticky piston SP0 (8,4,8) (facing south: it extends into the
-        empty cell (8,4,9) and pulls (8,4,10) back on retraction). A sticky piston never pulls a sapling (DESTROY
-        push reaction), so a young sapling is never harmed. The rod R0 (9,4,9) (sticky piston (10,4,9) facing west)
-        then breaks the pulled log.
-    Levels 1-6 (y5..10): the 3x3 column round the trunk must stay free, so per level: sticky piston W (6,y,10)
-    facing east -> pusher LOG L (7,y,10) (stripped birch log: a log counts as free space for the tree) -> trunk
-    (8,y,10) -> empty cell (9,y,10) -> rod R (10,y,10) facing west <- sticky piston E (11,y,10) facing west, with
-    OBSIDIAN (12,y,10) behind E. Phase W: W pushes L into the trunk cell and the trunk log into (9,y,10); W pulls L
-    back. Phase E: E pushes its rod into (9,y,10) and breaks what is there (the log, or a leaf the tree grew there),
-    then pulls it back. If (9,y,10) is not empty when W pushes (a leaf grew there), the push line runs L, log, leaf,
-    rod, E-piston into the obsidian and FAILS - nothing breaks; the next E phase clears the leaf and the next W
-    phase shifts the log. The leaves of the crown that do not stand in the way stay (they are next to the pusher
-    logs, so they never decay) - harmless: leaves count as free space for the next tree.
-    Clock: four hoppers in a ring (5,4,4) -> (6,4,4) -> (6,4,5) -> (5,4,5) -> back, ONE item in it (player puts
-    1 cobblestone in). The item spends ~8 gt in each hopper (period ~32 gt). Comparator CA (4,4,4) reads (5,4,4):
-    phase W (+ SP0, + D); comparator CC (7,4,5) reads (6,4,5), half a period later: phase E (+ R0).
+    Birch: a straight 5-7 log trunk, no branches. The tree stands at T = (8, y4, 12) on dirt.
+    The tree only grows while the 3x3 column round the trunk (from one block above the sapling up to trunk + 1) is
+    free of everything but air, leaves and logs, so the machine works in three separate phases, driven by a hopper
+    ring clock (six hoppers, ONE item in it; it spends ~8 gt in each hopper, period ~48 gt):
+      phase W (comparator on hopper A, gt 0-8): levels 1-6 (y5..10): sticky piston W (6,y,12) facing east pushes
+        the pusher LOG L (7,y,12) (stripped birch: logs count as free space for the tree) into the trunk cell and
+        the trunk log into the empty cell (9,y,12), then pulls L back.
+      phase E (hopper C, gt 16-24): sticky piston E (11,y,12) facing west pushes its iron rod R (10,y,12) into
+        (9,y,12) and breaks what is there (the log, or a leaf the tree grew there); it pulls the rod back.
+        Level 0: the sticky piston SP0 (10,4,12) facing west reaches into (9,4,12) and, retracting, PULLS the
+        bottom log out of the sapling cell (a sticky piston never pulls a sapling - DESTROY push reaction).
+      phase D (hopper E'', gt 32-40): the dispenser D (8,4,11) facing south shoots one random filled slot at the
+        sapling cell: a sapling is only placed in an empty cell, bone meal only works on a sapling (45 % per meal to
+        grow a stage), everything else fails quietly and costs nothing. In the same phase the rod R0 (9,4,13),
+        pushed north by (9,4,14), breaks the bottom log SP0 pulled out. During phase D every piston head and
+        rod is out of the tree's way, so the bone meal can grow the tree.
+    If a leaf sits in (9,y,12) when W pushes (the crown grew there), the push line runs L, log, leaf, rod,
+    E-piston into OBSIDIAN (12,y,12) and FAILS: nothing breaks; the next E phase clears the leaf.
+    The crown leaves that do not stand in the way stay for good (they touch the pusher logs, so they never decay):
+    harmless, leaves count as free space for the next tree.
     Power for the 6-high piston columns: a glass zigzag dust staircase climbs beside each column; on every second
     level a dust points into a piston and powers the stone it sits on, which powers the piston one level down.
-    Logs, saplings and sticks fall to the hopper floor (y3) and run to the OUTPUT barrel (13,2,11) in the aisle."""
-    d = Design(pack, rel, size=(17, 24, 18), gy=1, paving="grass_block")
-    T, Z, Y = 8, 10, 4
-    X1, Z1, X2, Z2 = 1, 2, 15, 16
+    Logs (and the odd sapling / stick from the broken leaves) fall to the hopper floor (y3) and run to the
+    OUTPUT barrel (13,2,14) in the aisle."""
+    d = Design(pack, rel, size=(17, 24, 20), gy=1, paving="grass_block")
+    T, Z, Y = 8, 12, 4
+    X1, Z1, X2, Z2 = 1, 2, 15, 18
     top = 14
-    # floor and mechanism platform (y2 / y3) over x 2..12, z 3..15
     for x in range(X1 + 1, X2):
         for z in range(Z1 + 1, Z2):
             d.set(x, 1, z, SS)
     for x in range(2, 13):
-        for z in range(3, 16):
+        for z in range(3, 18):
             d.set(x, 2, z, SB)
             d.set(x, 3, z, SB)
     walls(d, X1, Z1, X2, Z2, 2, top)
@@ -281,12 +280,12 @@ def autotrees(pack, rel, L):
         for y in (3, 4, 5):
             if "cobblestone" in d.get(x, y, z):
                 d.set(x, y, z, "glass_pane")
-    # ---------------------------------------------------------------- tree cell (level 0)
+    # ---------------------------------------------------------------- level 0
     d.set(T, Y - 1, Z, "dirt")
-    d.set(T - 1, Y, Z, dispenser("east"))                                    # D: saplings + bone meal
-    d.set(T, Y, Z - 2, sticky("south"))                                      # SP0
-    d.set(T + 1, Y, Z - 1, rod("west"))                                      # R0
-    d.set(T + 2, Y, Z - 1, sticky("west"))                                   # RP0
+    d.set(T, Y, Z - 1, dispenser("south"))                                   # D: saplings + bone meal
+    d.set(T + 2, Y, Z, sticky("west"))                                       # SP0 (pulls the bottom log east)
+    d.set(T + 1, Y, Z + 1, rod("north"))                                     # R0
+    d.set(T + 1, Y, Z + 2, sticky("north"))                                  # RP0
     # ---------------------------------------------------------------- levels 1..6
     for k in range(1, 7):
         y = Y + k
@@ -295,80 +294,84 @@ def autotrees(pack, rel, L):
         d.set(T + 2, y, Z, rod("west"))                                      # R
         d.set(T + 3, y, Z, sticky("west"))                                   # E
         d.set(T + 4, y, Z, OBS)                                              # failsafe
-    # W bus (x T-3 feeders / T-4, T-5 zigzag, z = Z)
+    # W bus (x T-3 feeders, T-4 / T-5 zigzag, z = Z)
     for k in (2, 4, 6):
         d.set(T - 3, Y + k, Z, WIRE)
         d.set(T - 3, Y + k - 1, Z, SB)
-    zig_w = [(T - 5, Y + 1), (T - 4, Y + 2), (T - 5, Y + 3), (T - 4, Y + 4), (T - 5, Y + 5), (T - 4, Y + 6)]
-    for (x, y) in zig_w:
+    for (x, y) in [(T - 5, Y + 1), (T - 4, Y + 2), (T - 5, Y + 3), (T - 4, Y + 4), (T - 5, Y + 5), (T - 4, Y + 6)]:
         d.set(x, y, Z, WIRE)
         d.set(x, y - 1, Z, GLASS)
-    # E bus (z Z-1 feeders / Z-2, Z-3 zigzag, x = T+3)
+    # E bus (z Z-1 feeders, Z-2 / Z-3 zigzag, x = T+3)
     for k in (2, 4, 6):
         d.set(T + 3, Y + k, Z - 1, WIRE)
         d.set(T + 3, Y + k - 1, Z - 1, SB)
-    zig_e = [(Z - 3, Y + 1), (Z - 2, Y + 2), (Z - 3, Y + 3), (Z - 2, Y + 4), (Z - 3, Y + 5), (Z - 2, Y + 6)]
-    for (z, y) in zig_e:
+    for (z, y) in [(Z - 3, Y + 1), (Z - 2, Y + 2), (Z - 3, Y + 3), (Z - 2, Y + 4), (Z - 3, Y + 5), (Z - 2, Y + 6)]:
         d.set(T + 3, y, z, WIRE)
         d.set(T + 3, y - 1, z, GLASS)
-    # ---------------------------------------------------------------- clock (hopper ring) and the two phase lines
-    d.set(5, Y, 4, hopper("east"))
-    d.set(6, Y, 4, hopper("south"))
-    d.set(6, Y, 5, hopper("west"))
-    d.set(5, Y, 5, hopper("north"))
-    for (x, z) in ((5, 4), (6, 4), (6, 5), (5, 5)):
+    # ---------------------------------------------------------------- clock: six hoppers in a ring (y4)
+    ring = {(5, 4): "east", (6, 4): "east", (7, 4): "south", (7, 5): "west", (6, 5): "west", (5, 5): "north"}
+    for (x, z), f in ring.items():
+        d.set(x, Y, z, hopper(f))
         d.set(x, Y + 1, z, SB)                       # full blocks on top: the ring never sucks up stray items
-    d.set(4, Y, 4, comp("east"))                     # CA reads (5,4,4)
+    d.set(4, Y, 4, comp("east"))                     # CA reads A (5,4,4)      -> phase W
     d.set(3, Y, 4, rep("east", 1))
-    d.set(7, Y, 5, comp("west"))                     # CC reads (6,4,5)
-    d.set(8, Y, 5, rep("west", 1))
-    # phase W: x=2 down to z9, east to the W bus foot; row z6 east to D and SP0
-    for z in range(4, 10):
+    d.set(8, Y, 4, comp("west"))                     # CC reads C (7,4,4)      -> phase E
+    d.set(9, Y, 4, rep("west", 1))
+    d.set(6, Y, 6, comp("north"))                    # CE reads E'' (6,4,5)    -> phase D
+    d.set(6, Y, 7, rep("north", 1))
+    # phase W: x=2 down to z11, east and up into the W bus foot (3,5,12)
+    for z in range(4, 12):
         d.set(2, Y, z, WIRE)
     d.set(2, Y, 7, rep("north", 1))
-    d.set(3, Y, 9, WIRE)
-    for x in range(3, 9):
-        d.set(x, Y, 6, WIRE)
-    d.set(8, Y, 7, rep("north", 1))                  # into SP0 (8,4,8)
-    for z in (7, 8, 9):
-        d.set(7, Y, z, WIRE)                         # into D (7,4,10)
-    # phase E: east along z5 to x11, up into the E bus; branch x10 south to RP0 (10,4,9)
-    for x in (9, 10, 11):
-        d.set(x, Y, 5, WIRE)
-    d.set(11, Y, 6, WIRE)
-    for z in (6, 7, 8):
-        d.set(10, Y, z, WIRE)
-    for (x, z) in ((7, 7), (7, 8), (7, 9), (10, 6), (10, 7), (10, 8), (8, 7), (11, 6)):
-        d.set(x, Y - 1, z, GLASS)                    # dust supports next to hoppers: glass (no hopper lock)
+    d.set(3, Y, 11, WIRE)
+    # phase E: east along z4, down x=12 to z12, west into SP0; branch (11,4,8) up into the E bus foot (11,5,9)
+    for x in (10, 11, 12):
+        d.set(x, Y, 4, WIRE)
+    for z in range(5, 13):
+        d.set(12, Y, z, WIRE)
+    d.set(11, Y, 12, WIRE)
+    d.set(11, Y, 8, WIRE)
+    # phase D: (6,4,8) -> east to x8, south into D (8,4,11); west column x6 south to z14, east into RP0 (9,4,14)
+    d.set(6, Y, 8, WIRE)
+    d.set(7, Y, 8, WIRE)
+    for z in (8, 9, 10):
+        d.set(8, Y, z, WIRE)
+    for z in range(9, 15):
+        d.set(6, Y, z, WIRE)
+    d.set(7, Y, 14, WIRE)
+    d.set(8, Y, 14, WIRE)
     # ---------------------------------------------------------------- hopper floor (y3) and output
-    hop = {(8, 9): "east", (9, 9): "south", (9, 10): "south", (10, 10): "south",
-           (7, 11): "east", (8, 11): "east", (9, 11): "east", (10, 11): "east", (11, 11): "east", (12, 11): "down"}
+    hop = {(9, 11): "south", (9, 12): "south", (9, 13): "south", (9, 14): "east", (10, 11): "south",
+           (10, 12): "south", (10, 13): "south", (10, 14): "east", (8, 13): "east", (11, 14): "east",
+           (12, 14): "down"}
     for (x, z), f in hop.items():
         d.set(x, Y - 1, z, hopper(f))
-    d.set(12, 2, 11, hopper("east"))
-    output(d, 13, 2, 11)
+    d.set(12, 2, 14, hopper("east"))
+    output(d, 13, 2, 14)
+    for (x, y, z, st) in d.bp.blocks():
+        pass
+    for x in range(2, 13):                          # dust supports next to hoppers: glass (no hopper lock)
+        for z in range(4, 17):
+            if "redstone_wire" in d.get(x, Y, z) and d.get(x, Y - 1, z) == "minecraft:stone_bricks":
+                d.set(x, Y - 1, z, GLASS)
     # ---------------------------------------------------------------- catwalks (standing y4) and stairs
-    # north catwalk z3 (to the clock hopper), south catwalk z13 (to the dispenser); stairs up from the aisle (x13)
-    for x in range(2, 13):
-        d.set(x, Y - 1, 13, SB)
+    # north catwalk z3 (to the clock hopper A), south catwalk z16 (to the dispenser over (8,4,15))
     for (y, z) in ((2, 7), (3, 6)):
         d.set(13, y, z, stair("spruce", "north"))
     d.set(13, 2, 6, PL)
     for z in (3, 4, 5):
         d.set(13, 2, z, PL)
         d.set(13, 3, z, PL)
-    for (y, z) in ((2, 12), (3, 13)):
+    for (y, z) in ((2, 15), (3, 16)):
         d.set(13, y, z, stair("spruce", "south"))
-    d.set(13, 2, 13, PL)
-    for z in (14, 15):
-        d.set(13, 2, z, PL)
-        d.set(13, 3, z, PL)
+    d.set(13, 2, 16, PL)
+    d.set(13, 2, 17, PL)
+    d.set(13, 3, 17, PL)
     # ---------------------------------------------------------------- light
-    for (x, y, z) in ((2, 4, 3), (12, 4, 3), (2, 4, 13), (12, 4, 13), (2, 4, 15), (12, 4, 15), (13, 4, 4),
-                      (13, 4, 15), (4, 4, 12), (11, 4, 13)):
-        if d.air(x, y, z) and not d.air(x, y - 1, z):
-            lantern(d, x, y, z, hanging=False)
-    for (x, z) in ((14, 5), (14, 10), (14, 14)):
+    for (x, z) in ((2, 3), (12, 3), (13, 4), (2, 17), (12, 17), (13, 17), (3, 15), (11, 16), (4, 9), (10, 7)):
+        if d.air(x, Y, z) and not d.air(x, Y - 1, z):
+            lantern(d, x, Y, z, hanging=False)
+    for (x, z) in ((14, 5), (14, 10), (14, 15)):
         lantern(d, x, top - 1, z)
     roof(d, X1, Z1, X2, Z2, top + 1, axis="z")
     autowire(d)
@@ -380,7 +383,7 @@ def autotrees(pack, rel, L):
         ["OUTPUT:", "barrel in the", "aisle. Needs", "QUARK mod"]])
     d.farm_test(expect={"minecraft:birch_log": 15},
                 inputs={(5, Y, 4): [("minecraft:cobblestone", 1)],
-                        (T - 1, Y, Z): [("minecraft:birch_sapling", 16), ("minecraft:bone_meal", 64),
+                        (T, Y, Z - 1): [("minecraft:birch_sapling", 16), ("minecraft:bone_meal", 64),
                                         ("minecraft:bone_meal", 64), ("minecraft:bone_meal", 64)]},
                 ticks=5000)
     return d
@@ -494,4 +497,136 @@ def autococoa(pack, rel, L):
     d.farm_test(expect={"minecraft:cocoa_beans": 30},
                 inputs={(x, 3, z): [("minecraft:cocoa_beans", 16)] for x in xs for z in (Z - 2, Z + 2)},
                 presses=[(14, 3, Z + 3)], ticks=7000)
+    return d
+
+
+# ============================================================================================ chorus farm
+@design("autochorus")
+def autochorus(pack, rel, L):
+    """Fully automatic chorus fruit farm for THE END: a piston cuts each plant at its base, a Quark dispenser plants a
+    new chorus flower, a sugar-cane timer decides when.
+
+    Two glass shafts (interiors x2..6 / x8..12, z7..11, up to y17). A plant in a 5x5 shaft stays in the middle 3x3
+    columns (a branch needs all its other neighbours empty). Per shaft (centre cx = 4 / 10, cz = 9):
+      * END STONE (cx,3,9) with the chorus flower on it (the builder places the first flower);
+      * piston P (cx,4,8) facing south: it breaks the base block (chorus is DESTROY); the rest of the plant loses
+        its support and falls apart on the next ticks, every chorus-plant block drops 0-1 chorus fruit (the flowers
+        drop nothing - their loot needs an entity);
+      * dispenser D (cx-1,4,9) facing east, full of chorus flowers: Quark's placing behaviour puts a new flower on
+        the end stone (a flower needs end stone under it);
+      * both are fired by observers under them (facing down) that watch the redstone line in the cellar (y2):
+        P's observer watches the dust (cx,2,8), D's observer watches the last repeater (cx-1,2,9) of a 3-repeater
+        delay loop (24 gt): P cuts first, the plant has fallen apart, then D plants;
+      * hoppers in the floor (y3) round the base take the fruit -> collector row z13 -> OUTPUT barrel (14,3,13).
+      * flowers for D come in through the gallery hopper (cx-2,4,5) and a hopper line into D's back.
+    Timer: sugar cane on mud (4,1,15) under the south gallery, observer at its 2nd block: one pulse per 16 random
+    ticks of the cane (~18 minutes; random ticks drive the chorus as well, so the timer keeps pace with the plants:
+    a chorus flower grows at most one step per random tick and a plant is fully grown - all flowers dead - after
+    roughly 10-15 steps). The pulse runs through a repeater (8 gt) up the cellar line x6 into the bus (z4) and to
+    both shafts."""
+    d = Design(pack, rel, size=(20, 20, 18), gy=1, paving="end_stone")
+    X1, Z1, X2, Z2, top = 1, 2, 18, 16, 6
+    ES, ESB = "end_stone", "end_stone_bricks"
+    for x in range(X1 + 1, X2):
+        for z in range(Z1 + 1, Z2):
+            d.set(x, 1, z, ESB)
+    walls(d, X1, Z1, X2, Z2, 2, top)
+    for (x, z) in ((X2, 6), (X2, 10), (X2, 14), (16, Z2)):
+        for y in (3, 4):
+            if "cobblestone" in d.get(x, y, z):
+                d.set(x, y, z, "glass_pane")
+    # cellar (y2) and floor (y3) over x2..13, z3..15
+    for x in range(2, 14):
+        for z in range(3, 16):
+            d.set(x, 2, z, SB)
+            d.set(x, 3, z, ESB if 6 <= z <= 12 else GLASS)
+    # shafts: glass walls x1/7/13, z6/12 from y3 (y7 on the outer wall) to y17, glass roof y18
+    for x in range(1, 14):
+        for z in range(6, 13):
+            wall = x in (1, 7, 13) or z in (6, 12)
+            if wall:
+                for y in range(3 if x != 1 else top + 1, 18):
+                    d.set(x, y, z, GLASS)
+            d.set(x, 18, z, GLASS)
+    for x in (1, 7, 13):
+        for z in (6, 12):
+            for y in range(top + 1, 18):
+                d.set(x, y, z, logb())
+    shafts = (4, 10)
+    cz = 9
+    for cx in shafts:
+        d.set(cx, 3, cz, ES)
+        d.set(cx, 4, cz, "chorus_flower[age=0]")
+        d.set(cx, 4, cz - 1, piston("south"))                          # P
+        d.set(cx, 3, cz - 1, observer("down"))
+        d.set(cx - 1, 4, cz, dispenser("east"))                        # D
+        d.set(cx - 1, 3, cz, observer("down"))
+        # cellar: T node, P's dust, the 3-repeater delay loop to D's observer
+        d.set(cx, 2, cz - 2, WIRE)
+        d.set(cx, 2, cz - 1, WIRE)
+        d.set(cx, 2, cz, GLASS)
+        d.set(cx - 1, 2, cz - 2, rep("east", 4))
+        d.set(cx - 2, 2, cz - 2, WIRE)
+        d.set(cx - 2, 2, cz - 1, rep("north", 4))
+        d.set(cx - 2, 2, cz, WIRE)
+        d.set(cx - 1, 2, cz, rep("west", 4))
+        d.set(cx, 2, cz - 3, WIRE)                                     # under the north wall
+        d.set(cx, 2, cz - 4, WIRE)
+        # floor hoppers round the base -> south through the wall
+        for (x, z, f) in ((cx + 1, cz - 1, "south"), (cx + 1, cz, "south"), (cx + 1, cz + 1, "south"),
+                          (cx - 1, cz + 1, "east"), (cx, cz + 1, "east"), (cx + 1, cz + 2, "south"),
+                          (cx + 1, cz + 3, "south")):
+            d.set(x, 3, z, hopper(f))
+        # flower feed: gallery hopper (cx-2,4,5) -> south -> east into D; glass lids keep fruit out
+        for z in range(5, cz):
+            d.set(cx - 2, 4, z, hopper("south"))
+            d.set(cx - 2, 5, z, GLASS)
+        d.set(cx - 2, 4, cz, hopper("east"))
+        d.set(cx - 2, 5, cz, GLASS)
+        d.set(cx - 2, 5, 5, AIR)
+    # bus (y2, z4) under the gallery
+    for x in range(4, 11):
+        d.set(x, 2, 4, WIRE)
+    # collector row z13 (y3) -> barrel (14,3,13) in the aisle
+    for x in range(5, 14):
+        d.set(x, 3, 13, hopper("east"))
+    d.set(14, 2, 13, SB)
+    output(d, 14, 3, 13)
+    # timer under the south gallery and the trigger: (4,3,13) -> (5,2,13) -> (6,2,13) -> rep (6,2,12) -> x6 north
+    cane_timer(d, 4, 1, 15, tall=1, hop=None)
+    d.set(5, 2, 13, WIRE)
+    d.set(6, 2, 13, WIRE)
+    d.set(6, 2, 12, rep("south", 4))
+    for z in range(5, 12):
+        d.set(6, 2, z, WIRE)
+    glass_case(d, 2, 3, 13, 5, 4, 15)
+    d.set(5, 3, 13, hopper("east"))
+    # galleries: glass floor y3 over the strips (standing y4); stairs from the aisle to the north gallery
+    for (y, z) in ((2, 7), (3, 6)):
+        d.set(15, y, z, stair("spruce", "north"))
+    d.set(15, 2, 6, PL)
+    for x in (14, 15):
+        for z in (3, 4, 5):
+            d.set(x, 2, z, PL)
+            d.set(x, 3, z, PL)
+    # flat roofs: low roof y7 over aisle and galleries
+    for x in range(X1, X2 + 1):
+        for z in range(Z1, Z2 + 1):
+            if d.air(x, top + 1, z) and not (1 <= x <= 13 and 6 <= z <= 12):
+                d.set(x, top + 1, z, slab("spruce"))
+    for (x, z) in ((16, 5), (16, 10), (16, 14), (4, 3), (10, 3), (9, 14)):
+        lantern(d, x, top - 1 if x == 16 else top, z)
+    for cx in shafts:
+        for (dx, dz) in ((-2, -2), (2, 2)):
+            lantern(d, cx + dx, 17, cz + dz)
+    autowire(d)
+    front(d, 16, Z1, 10, [
+        ["CHORUS FARM", "QUARK - fully", "automatic.", "Build: THE END"],
+        ["BRING: chorus", "flowers: 2 for", "the builder +", "a stack to feed"],
+        ["SETUP: put the", "flowers in the", "2 hoppers on", "the gallery"],
+        ["It cuts and", "replants alone", "every ~18 min", "(cane timer)"],
+        ["OUTPUT: barrel", "at the end of", "the aisle.", "Needs QUARK mod"]])
+    d.farm_test(expect={"minecraft:chorus_fruit": 4},
+                inputs={(cx - 1, 4, cz): [("minecraft:chorus_flower", 8)] for cx in shafts},
+                ticks=5000, dimension="end")
     return d
