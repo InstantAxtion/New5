@@ -155,22 +155,24 @@ def _cow_machine(d):
 
 def _pig_machine(d):
     """PIGS: piglets fall from the rod floor into a WATER ROOM under the pen (y5, x6..9, z8..10, floor y4, 1 block
-    high: a grown pig fits). Water SOURCES along the west side (x6) flow east (x7..9: flow). The water pushes every
-    pig - no AI needed - against the LAVA BLADE along the east side: bottom slabs (10,5,8..10), half a block higher,
-    each under a LAVA source (10,6,8..10) (lava cannot flow into a slab; above it the pen's glass wall, behind it
-    stone, the iron rods beside it are solid to fluids; the water is only diagonal to it).
-    A piglet swims / steps up onto a slab and stays below the lava (top 5.95 < 6); a grown pig (top 6.4) reaches
-    into it, catches fire and dies -> cooked porkchops. If it backs off burning, the water pushes it straight back.
-    A pig drops one item stack: the hoppers (10,4,z) under the slabs take it the same tick; drops in the water float
-    east onto the hopper floor (9,4,z). All -> (10,3,z) -> (10,3,10)/(10,3,8) -> (10,3,9) east -> (11,3,9) ->
-    (12,3,9) down -> chest (12,2,9)."""
+    high: a grown pig fits). Water SOURCES along the west side (x6) flow east (x7..9: flow) and push every pig - no
+    AI needed - against the east side x10, where each cell is a bottom slab half a block higher (y5):
+      z8, z10 - CRAWL cells under solid stone (y6): 0.5 high. A piglet (0.45) is pushed / swims up onto the slab;
+                a grown pig does not fit. A piglet that grows up there has its eyes in the stone and suffocates
+                -> porkchops (raw).
+      z9      - LAVA BLADE: lava source (10,6,9) over the slab (lava cannot flow into a slab; glass above, stone and
+                the solid iron rods around it; the water only touches it diagonally). A piglet fits under it; a
+                grown pig left in the water room is pushed into it and burns -> cooked porkchops (some burn).
+    A pig drops one item stack: the hopper under its slab (10,4,z) takes it the same tick; drops in the water float
+    east onto the hopper floor (9,4,z). All -> (10,3,z) -> (10,3,9) -> (11,3,9) -> (12,3,9) down -> chest
+    (12,2,9)."""
     _rod_floor(d)
     for z in range(8, 11):
         d.set(6, 5, z, WATER)                               # sources; x7..9: flow
         d.set(5, 5, z, GL)
         d.set(9, 4, z, hopper("east"))
         d.set(10, 5, z, slab("stone_brick"))
-        d.set(10, 6, z, LAVA)
+        d.set(10, 6, z, LAVA if z == 9 else SB)
         d.set(10, 4, z, hopper("down"))
         d.set(10, 3, z, hopper("south" if z == 8 else "north" if z == 10 else "east"))
         d.set(11, 5, z, GL)
@@ -244,7 +246,7 @@ def _farm(pack, rel, kind):
     food = {"chicken": "seeds", "pig": "carrots", "cow": "wheat"}[kind]
     animal = {"chicken": "chickens", "pig": "pigs", "cow": "cows"}[kind]
     name = f"AUTO {animal.upper()}"
-    makes = {"chicken": ["Makes: eggs,", "cooked chicken"], "pig": ["Makes: cooked", "porkchops"],
+    makes = {"chicken": ["Makes: eggs,", "cooked chicken"], "pig": ["Makes:", "porkchops"],
              "cow": ["Makes: beef,", "leather"]}[kind]
     cart = kind == "chicken"
     approach(d, 8, Z1, [
@@ -257,7 +259,7 @@ def _farm(pack, rel, kind):
     label(d, 4, 9, 9, "west", ["FOOD:", {"chicken": "wheat seeds", "pig": "carrots or", "cow": "wheat"}[kind],
                                "potatoes" if kind == "pig" else "", "(fills trough)"])
     label(d, 4, 9, 10, "west", [f"{animal.upper()} IN", "through door,", "close it", ""])
-    meat = {"chicken": "cooked chicken", "pig": "cooked pork", "cow": "beef, leather"}[kind]
+    meat = {"chicken": "cooked chicken", "pig": "porkchops", "cow": "beef, leather"}[kind]
     if chick:
         label(d, 4, 3, 9, "west", ["OUTPUT:", "cooked chicken", "(chest below)", ""])
         d.set(4, 2, 12, SB)
@@ -268,7 +270,7 @@ def _farm(pack, rel, kind):
         label(d, 12, 3, 3, "north", ["OUTPUT:", "beef, leather", "(chest to the", "left, below)"])
     else:
         label(d, 13, 3, 10, "east", ["OUTPUT:", meat, "(chest to the", "right, low)"])
-        label(d, 13, 4, 8, "east", ["Grown pigs are", "pushed into", "the lava block", "behind glass"])
+        label(d, 13, 4, 8, "east", ["Piglets grow up", "in the low", "stalls behind", "the glass"])
     if chick:
         how = ["HOW IT WORKS\nChickens eat at the trough and breed: the flock grows (up to 32). The pen floor is "
                "hoppers: two rows of eggs go to the egg chest, one row to a dispenser under the pen.",
@@ -282,8 +284,8 @@ def _farm(pack, rel, kind):
     else:
         how = ["HOW IT WORKS\nPigs eat at the trough and breed. The pen floor is iron rods: a pig always stands "
                "on a rod, a piglet slips between them and falls into the water room below.",
-               "The water pushes every pig onto a slab under a lava block. A piglet fits under it; a grown pig "
-               "reaches into the lava, catches fire and dies. Hoppers take the cooked porkchops."]
+               "The water pushes the piglets into low stalls (half a block high). A grown pig has no room there "
+               "and dies. A grown pig left in the water is pushed into the lava block. Hoppers take the meat."]
     guide(d, 14, 2, 5, "west", f"{name.title()} Guide", [
         f"{name}\n\nNeeds the Quark mod (feeding trough).\nMakes {meat}" +
         (" and eggs" if chick else "") + ", fully automatic. A baby needs 20 minutes to grow up.",
@@ -300,17 +302,18 @@ def _farm(pack, rel, kind):
     mob = f"minecraft:{kind}"
     seed = {"chicken": "minecraft:wheat_seeds", "pig": "minecraft:carrot", "cow": "minecraft:wheat"}[kind]
     if chick:
-        # the hens lay eggs on the hopper floor; the chicks in the chamber stand for hatched eggs that grow up
+        # the hens lay eggs on the hopper floor; 48 eggs in the dispenser's hopper stand for the eggs the flock
+        # has laid before (a hen lays one every 5-10 minutes, too slow for the test)
         d.farm_test(expect={"minecraft:egg": 4, "minecraft:cooked_chicken": 1}, ticks=26000,
-                    inputs={(4, 8, 9): [(seed, 64)]},
-                    spawns=[(mob, 5, 5, 10, 6, True),
+                    inputs={(4, 8, 9): [(seed, 64)], (6, 5, 10): [("minecraft:egg", 48)]},
+                    spawns=[(mob, 7, 7, 9, 4), (mob, 8, 7, 9, 2, True),
                             ("minecraft:hopper_minecart", 5, 3, 10, 1)], entities=[(mob, 8)])
     elif cow:
         d.farm_test(expect={"minecraft:beef": 4, "minecraft:leather": 1}, ticks=30000,
                     inputs={(4, 8, 9): [(seed, 64)]},
                     spawns=[(mob, 7, 7, 9, 4), (mob, 8, 7, 9, 3, True)], entities=[(mob, 7)])
     else:
-        d.farm_test(expect={"minecraft:cooked_porkchop": 2}, ticks=30000,
+        d.farm_test(expect={"minecraft:porkchop": 2}, ticks=30000,
                     inputs={(4, 8, 9): [(seed, 64)]},
                     spawns=[(mob, 7, 7, 9, 4), (mob, 8, 7, 9, 3, True)], entities=[(mob, 7)])
     return d
@@ -333,8 +336,9 @@ def autochickens(pack, rel, L):
 
 @design("autopigs")
 def autopigs(pack, rel, L):
-    """Automatic pigs (cooked porkchops): Quark trough breeding, iron-rod pen floor (piglets fall through), a water
-    room pushes every pig onto the lava-blade slab. See _shell, _rod_floor and _pig_machine."""
+    """Automatic pigs (porkchops, raw + some cooked): Quark trough breeding, iron-rod pen floor (piglets fall
+    through), a water room pushes them into 0.5-high suffocation stalls / one lava blade. See _shell, _rod_floor
+    and _pig_machine."""
     return _farm(pack, rel, "pig")
 
 

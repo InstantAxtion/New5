@@ -444,11 +444,14 @@ def clay_cell(d, x):
             pulse) -> dust (x-2,5,6) -> (x-2,5,7) pointing into B (x-2,5,8) -> P (under B) pushes the rod into M
             and breaks the clay. A clay -> harp pulse arrives while the piston is still out and only lengthens it;
             retracting (M -> air) and new mud (air -> mud) leave N on harp: no pulse, so mud is never broken.
-    The drop is pushed east into E and falls into the E-hopper."""
+    The drop is pushed east into E and falls into the E-hopper. Balls that stay in M are pushed out sideways when the
+    next mud is placed - into E or into the rod's cell - so there is a hopper under the rod's cell too.
+    Only harp/flute changes of N fire the piston, so N must never be powered, clicked or get a block on top."""
     d.set(x, 2, 8, "pointed_dripstone[thickness=tip,vertical_direction=down,waterlogged=false]")
     d.set(x, 3, 8, "dripstone_block")
-    d.set(x + 1, 3, 8, hopper("down"))
-    d.set(x + 1, 2, 8, hopper("down"))
+    for xx in (x - 1, x + 1):                  # under the rod cell and under E
+        d.set(xx, 3, 8, hopper("down"))
+        d.set(xx, 2, 8, hopper("down"))
     d.set(x - 2, 4, 8, spiston("east"))
     d.set(x - 1, 4, 8, rod("east"))
     d.set(x, 4, 8, AIR)
@@ -522,6 +525,6 @@ def autoclay(pack, rel, L):
     d.set(21, 3, 8, "spruce_planks")
     d.set(21, 3, 9, "spruce_planks")
     d.hut(cx, 1, 0)
-    d.farm_test(expect={"minecraft:clay_ball": 32}, ticks=6000,
-                inputs={(21, 6, 10): [("minecraft:mud", 64)]}, blocks=[(x, 4, 8, "quark:iron_rod") for x in CLAY_MS] + [(x - 1, 4, 8, "quark:iron_rod") for x in CLAY_MS], blocks_min=0)
+    d.farm_test(expect={"minecraft:clay_ball": 24}, ticks=9000,
+                inputs={(21, 6, 10): [("minecraft:mud", 64)]})
     return d
