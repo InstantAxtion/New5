@@ -524,18 +524,44 @@ class Design:
                     k = 0 if x in (x1, x2) or z in (z1, z2) else 1
                 self.set(x, y, z, c[k % len(c)])
 
-    def sign(self, x, y, z, facing, lines, wood=None, hanging=False, glow=False, color="black"):
-        """Wall sign (or wall hanging sign) with text. For a wall sign the supporting block is opposite `facing`;
-        a wall hanging sign hangs from a bracket on the block on its left/right (sideways to `facing`)."""
+    def sign(self, x, y, z, facing, lines, wood=None, hanging=False, glow=False, color="black", back=None):
+        """Wall sign (or wall hanging sign) with text (4 lines, ~15 characters each). For a wall sign the supporting
+        block is opposite `facing`; a wall hanging sign hangs from a bracket on the block on its left/right (sideways
+        to `facing`). `back`: other text for the back of a hanging sign (default: same as the front)."""
         wood = wood or self.P["wood"]
-        msgs = [json.dumps({"text": t}) for t in (list(lines) + ["", "", "", ""])[:4]]
-        side = T.Compound({"messages": T.List[T.String]([T.String(m) for m in msgs]), "color": T.String(color),
-                           "has_glowing_text": T.Byte(1 if glow else 0)})
+
+        def side_of(ls):
+            msgs = [json.dumps({"text": t}) for t in (list(ls) + ["", "", "", ""])[:4]]
+            return T.Compound({"messages": T.List[T.String]([T.String(m) for m in msgs]), "color": T.String(color),
+                               "has_glowing_text": T.Byte(1 if glow else 0)})
+        side = side_of(lines)
         te = T.Compound({"id": T.String("minecraft:hanging_sign" if hanging else "minecraft:sign"),
-                         "front_text": side, "back_text": T.Compound(dict(side)), "is_waxed": T.Byte(1)})
+                         "front_text": side, "back_text": side_of(back) if back else T.Compound(dict(side)), "is_waxed": T.Byte(1)})
         st = f"{wood}_wall_hanging_sign[facing={facing},waterlogged=false]" if hanging else \
             f"{wood}_wall_sign[facing={facing},waterlogged=false]"
         self.set(x, y, z, st, te)
+
+    def sign_board(self, x, y, z, facing, along, signs, wood=None, glow=False, color="black"):
+        """A row of wall signs read left to right: starts at (x, y, z) and steps one block in direction `along`
+        ("east"/"west"/"north"/"south", or "down" for a column) per sign. Each sign is a list of up to 4 lines
+        (~15 characters each). Every sign needs a solid block behind it (opposite `facing`)."""
+        step = {"east": (1, 0, 0), "west": (-1, 0, 0), "south": (0, 0, 1), "north": (0, 0, -1), "down": (0, -1, 0),
+                "up": (0, 1, 0)}[along]
+        for i, lines in enumerate(signs):
+            self.sign(x + step[0] * i, y + step[1] * i, z + step[2] * i, facing, lines, wood=wood, glow=glow, color=color)
+
+    def guide_book(self, x, y, z, facing, title, pages, author="Farmworks"):
+        """A lectern holding a written book (the full guide). `pages`: list of strings (~14 lines x 19 characters
+        per page; use \n for new lines). The lectern faces `facing` (the reader stands on that side)."""
+        book = T.Compound({
+            "id": T.String("minecraft:written_book"), "count": T.Int(1),
+            "components": T.Compound({"minecraft:written_book_content": T.Compound({
+                "title": T.Compound({"raw": T.String(title[:32])}),
+                "author": T.String(author),
+                "pages": T.List[T.Compound]([T.Compound({"raw": T.String(json.dumps({"text": p}))}) for p in pages]),
+                "resolved": T.Byte(1)})})})
+        te = T.Compound({"id": T.String("minecraft:lectern"), "Book": book, "Page": T.Int(0)})
+        self.set(x, y, z, f"lectern[facing={facing},has_book=true,powered=false]", te)
 
     def banner(self, x, y, z, facing, color="red"):
         self.set(x, y, z, f"{color}_wall_banner[facing={facing}]")
