@@ -219,6 +219,30 @@ def walls(d, X1, Z1, X2, Z2, y1, top, wall=CB, post_step=4):
     return posts
 
 
+def lab(d, x, y, z, facing, lines):
+    """A wall sign label (<= 4 lines of <= 15 characters): free cell, nothing aimed at it, a solid block behind it
+    (dispensers, observers and hoppers count)."""
+    from designs.farms_plants2 import _free_cell, _VEC
+    assert len(lines) <= 4 and all(len(t) <= 15 for t in lines), lines
+    _free_cell(d, x, y, z, "sign")
+    dx, dy, dz = _VEC[facing]
+    back = d.get(x - dx, y - dy, z - dz)
+    assert conductor(back) or _nm(back) in ("glass", "dispenser", "observer", "hopper"), f"sign {(x, y, z)}: {back}"
+    d.sign(x, y, z, facing, lines, wood="spruce")
+
+
+def add_windows(d, X1, Z1, X2, Z2, ys):
+    """1-wide glass-pane windows in the cobblestone wall cells midway between the posts, at heights `ys`."""
+    for y in ys:
+        for x in range(X1, X2 + 1):
+            for z in range(Z1, Z2 + 1):
+                if not (x in (X1, X2) or z in (Z1, Z2)):
+                    continue
+                along = (x - X1) if z in (Z1, Z2) else (z - Z1)
+                if along % 4 == 2 and d.get(x, y, z) == "minecraft:cobblestone":
+                    d.set(x, y, z, "glass_pane")
+
+
 def front(d, door_x, Z1, cx, signs):
     """Door in the north wall, guide board right of it (read left to right, signs going west from door_x-1),
     a lantern on a fence post east of the door, controller at (cx,1,0), gravel path."""
@@ -277,10 +301,7 @@ def autotrees(pack, rel, L):
             d.set(x, 2, z, SB)
             d.set(x, 3, z, SB)
     walls(d, X1, Z1, X2, Z2, 2, top)
-    for (x, z) in ((5, Z1), (9, Z1), (X2, 6), (X2, 10), (X2, 14), (X1, 6), (X1, 10), (X1, 14), (5, Z2), (9, Z2)):
-        for y in (3, 4, 5):
-            if "cobblestone" in d.get(x, y, z):
-                d.set(x, y, z, "glass_pane")
+    add_windows(d, X1, Z1, X2, Z2, (6, 7, 10, 11))
     # ---------------------------------------------------------------- level 0
     d.set(T, Y - 1, Z, "dirt")
     d.set(T, Y, Z - 1, dispenser("south"))                                   # D: saplings + bone meal
@@ -330,6 +351,7 @@ def autotrees(pack, rel, L):
         d.set(x, Y, 4, WIRE)
     for z in range(5, 13):
         d.set(12, Y, z, WIRE)
+    d.set(12, Y, 6, rep("north", 1))                 # signal boost
     d.set(11, Y, 12, WIRE)
     d.set(11, Y, 8, WIRE)
     # phase D: (6,4,8) -> east to x8, south into D (8,4,11); west column x6 south to z14, east into RP0 (9,4,14)
@@ -382,6 +404,22 @@ def autotrees(pack, rel, L):
         ["SETUP: 1. Put", "saplings + bone", "meal in the", "dispenser"],
         ["2. Put 1 cobble", "in the clock", "hopper (north", "catwalk)"],
         ["OUTPUT:", "barrel in the", "aisle. Needs", "QUARK mod"]])
+    lab(d, 5, 5, 3, "south", ["CLOCK: put 1", "cobblestone in", "the hopper in", "front, low"])
+    lab(d, T + 1, Y, Z - 1, "east", ["INPUT: birch", "saplings AND", "bone meal in", "this dispenser"])
+    lab(d, 14, 3, 13, "west", ["OUTPUT: logs", "+ saplings in", "the barrel by", "the stairs"])
+    guide(d, 14, 2, 9, "west", "Birch Tree Farm", [
+        "BIRCH TREE FARM\nNeeds the QUARK mod (dispensers place blocks, iron rods).\nFully automatic: plants, "
+        "grows and chops birch trees. About 5-6 logs a tree, a tree every ~20 s while there is bone meal.",
+        "BRING\n- birch saplings\n- bone meal, ~6 per tree (lots)\n- 1 cobblestone\nSETUP\n1. South catwalk: "
+        "fill the dispenser with saplings and bone meal, mixed.",
+        "2. North catwalk: put ONE cobblestone in the clock hopper. Just one!\nThat's all. Logs go to the barrel "
+        "in the aisle by the south stairs.",
+        "HOW IT WORKS\nThe clock item runs round 6 hoppers. Phase 1: pistons push the trunk one block east with "
+        "pusher logs. Phase 2: iron rods break it. Phase 3: the dispenser plants and bone-meals.",
+        "WHY LOGS?\nA birch only grows if the space round its trunk is free (air, leaves or logs). So the pushers "
+        "are logs and the rods wait 2 blocks away. Old leaves stay - that's fine.",
+        "TIPS\n- Never more than 1 item in the clock.\n- Put nothing next to the trunk.\n- No saplings or bone "
+        "meal: it just waits.\n- Keep the chunk loaded."])
     d.farm_test(expect={"minecraft:birch_log": 15},
                 inputs={(5, Y, 4): [("minecraft:cobblestone", 1)],
                         (T, Y, Z - 1): [("minecraft:birch_sapling", 16), ("minecraft:bone_meal", 64),
@@ -414,10 +452,7 @@ def autococoa(pack, rel, L):
         for z in range(Z1 + 1, Z2):
             d.set(x, 1, z, SS)
     walls(d, X1, Z1, X2, Z2, 2, top)
-    for (x, z) in ((5, Z1), (9, Z1), (X1, 6), (X1, 10), (X2, 6), (X2, 10), (5, Z2), (9, Z2), (13, Z2)):
-        for y in (3, 4, 5):
-            if "cobblestone" in d.get(x, y, z):
-                d.set(x, y, z, "glass_pane")
+    add_windows(d, X1, Z1, X2, Z2, (4, 5))
     xs = range(6, 13)
     Z = 9
     # machine bed (y2) x4..13, z5..13
@@ -455,6 +490,7 @@ def autococoa(pack, rel, L):
         d.set(13, 4, z, WIRE)
         d.set(13, 3, z, GLASS if Z - 2 <= z <= Z + 2 else SB)
     d.set(13, 4, Z + 3, WIRE)
+    d.set(13, 4, Z - 1, rep("north", 1))                     # signal boost for the south row
     # collector and output
     d.set(13, 2, Z - 1, hopper("south"))
     d.set(13, 2, Z, hopper("south"))
@@ -492,8 +528,20 @@ def autococoa(pack, rel, L):
         ["It picks + re-", "plants itself", "every ~18 min", "(cane timer)"],
         ["OUTPUT: barrel", "in the aisle.", "Needs QUARK", "mod installed"]])
     label(d, 14, 3, Z + 2, "east", ["PRESS: plant", "now (first", "time, or to", "refill gaps)"])
-    label(d, 14, 3, Z + 1, "east", [])  if False else None
-    label(d, 15, 2, Z + 1, "east", ["OUTPUT", "cocoa beans", "(refill the", "dispensers)"]) if False else None
+    lab(d, 14, 3, Z - 1, "east", ["INPUT: cocoa", "beans in all", "14 dispensers", "(2 rows)"])
+    lab(d, 14, 3, Z + 1, "east", ["OUTPUT", "cocoa beans in", "the barrel", "below me"])
+    lab(d, 2, 3, 11, "north", ["TIMER: sugar", "cane + observer", "start every", "harvest"])
+    guide(d, 16, 2, 5, "west", "Cocoa Farm", [
+        "COCOA FARM\nNeeds QUARK (dispensers plant cocoa beans).\nFully automatic: 14 pods on jungle logs are "
+        "picked and replanted about every 18 minutes. ~35-40 beans a harvest.",
+        "BRING\n16+ cocoa beans for each of the 14 dispensers (2 rows by the logs).\nSETUP\n1. Fill all "
+        "dispensers.\n2. Press the button in the aisle once: it plants all pods now.",
+        "HOW IT WORKS\nA sugar cane in the west corner is the timer: when it grows, an observer fires the pistons "
+        "above the pods and they break. A moment later the dispensers plant new pods.",
+        "Beans fall into the hoppers under the pods and run to the OUTPUT barrel in the aisle.\nEach replant uses "
+        "1 bean from its dispenser: refill them from the barrel now and then.",
+        "TIPS\n- An unripe pod still gives its bean back: nothing is lost.\n- Don't break the cane, mud or water "
+        "in the timer corner.\n- The timer only runs while the chunk is loaded."])
     d.farm_test(expect={"minecraft:cocoa_beans": 30},
                 inputs={(x, 3, z): [("minecraft:cocoa_beans", 16)] for x in xs for z in (Z - 2, Z + 2)},
                 presses=[(14, 3, Z + 3)], ticks=7000)
@@ -571,7 +619,7 @@ def autochorus(pack, rel, L):
         d.set(cx - 2, 2, cz, WIRE)
         d.set(cx - 1, 2, cz, rep("west", 4))
         d.set(cx, 2, cz - 3, WIRE)                                     # under the north wall
-        d.set(cx, 2, cz - 4, WIRE)
+        d.set(cx, 2, cz - 4, rep("north", 1))                          # signal boost
         # floor hoppers round the base -> south through the wall
         for (x, z, f) in ((cx + 1, cz - 1, "south"), (cx + 1, cz, "south"), (cx + 1, cz + 1, "south"),
                           (cx - 1, cz + 1, "east"), (cx, cz + 1, "east"), (cx + 1, cz + 2, "south"),
@@ -626,6 +674,20 @@ def autochorus(pack, rel, L):
         ["SETUP: put the", "flowers in the", "2 hoppers on", "the gallery"],
         ["It cuts and", "replants alone", "every ~18 min", "(cane timer)"],
         ["OUTPUT: barrel", "at the end of", "the aisle.", "Needs QUARK mod"]])
+    lab(d, 2, 4, 4, "north", ["INPUT: chorus", "flowers into", "this hopper", "(west shaft)"])
+    lab(d, 8, 4, 4, "north", ["INPUT: chorus", "flowers into", "this hopper", "(east shaft)"])
+    lab(d, 14, 3, 12, "east", ["OUTPUT: chorus", "fruit in the", "barrel next to", "me (south)"])
+    guide(d, 17, 2, 8, "west", "Chorus Farm", [
+        "CHORUS FARM\nBuild in THE END. Needs QUARK (dispensers plant chorus flowers).\nFully automatic: 2 chorus "
+        "plants are cut and replanted about every 18 minutes.",
+        "BRING\n- 2 chorus flowers for the builder\n- a stack of chorus flowers\nSETUP\nUp the stairs to the "
+        "gallery: put the flowers into the 2 hoppers there. They run to the dispensers.",
+        "HOW IT WORKS\nA sugar cane timer under the south gallery fires a piston that breaks each plant's base: "
+        "the plant falls apart into chorus fruit. Then the dispenser plants a new flower.",
+        "Fruit falls on the hoppers round the base and runs to the OUTPUT barrel at the end of the aisle.\nEach "
+        "cut uses 1 flower: a flower broken by a piston drops nothing.",
+        "TIPS\n- Get flowers by breaking wild chorus flowers in the End by hand.\n- Keep the 5x5 glass shafts "
+        "empty.\n- The timer only runs while the chunk is loaded."])
     d.farm_test(expect={"minecraft:chorus_fruit": 4},
                 inputs={(cx - 1, 4, cz): [("minecraft:chorus_flower", 8)] for cx in shafts},
                 ticks=5000, dimension="end")
@@ -642,10 +704,11 @@ def autocrops(pack, rel, L):
     z9 (potatoes) / z10 (wheat); different crops in neighbouring rows grow fastest. Every crop has a dispenser on the
     row's outer side (z4 / z7 / z8 / z11, facing the crop) with seeds / carrots / potatoes: Quark's placing
     behaviour plants on empty farmland (needs light >= 8 there: four lanterns under the ceiling).
-    Water: hydration sources at farmland level (3,2,6), (10,2,5..6), (3,2,10), (10,2,9..10) keep every farmland
-    block within 4 of water. Flush: the water dispenser W (2,3,5) / (2,3,9) facing east holds ONE water bucket; on
-    the first pulse it pours a source into the gate cell (3,3,z) (solid under it, so the water spreads), the water
-    runs 7 blocks east over both rows and breaks every crop (crops cannot hold water); 64 gt later the second pulse
+    Water: hydration sources at farmland level (3,2,6), (10,2,5..6), (3,2,10), (10,2,9..10), each under a stone
+    block, keep every farmland block within 4 of water. Flush: the water dispenser W (2,3,5) / (2,3,9) facing east holds ONE water bucket; on
+    the first pulse it pours a source into the gate cell (3,3,z) and the water runs east over both rows (no water
+    cell may lie under the flush path - flowing water heads for such a hole - so the hydration sources sit under
+    stone) and breaks every crop (crops cannot hold water); 64 gt later the second pulse
     scoops the source up again and the flow drains. Items land on the farmland / in the end water and the hoppers
     under them (y1) carry them to the collector x11 -> OUTPUT barrel in the aisle floor (11,1,3).
     Timer: sugar cane on mud (3,1,17), observer at its 3rd block: one pulse per 32 random ticks of the cane (~36 min;
@@ -659,11 +722,7 @@ def autocrops(pack, rel, L):
         for z in range(Z1 + 1, Z2):
             d.set(x, 1, z, SS)
     walls(d, X1, Z1, X2, Z2, 2, top)
-    for (x, z) in ((5, Z1), (9, Z1), (X1, 6), (X1, 10), (X1, 14), (X2, 6), (X2, 10), (X2, 14), (5, Z2), (9, Z2),
-                   (13, Z2)):
-        for y in (3, 4, 5):
-            if "cobblestone" in d.get(x, y, z):
-                d.set(x, y, z, "glass_pane")
+    add_windows(d, X1, Z1, X2, Z2, (5, 6))
     # machine bed: y2 over the fields, y2..3 platform for the east and south machinery
     for x in range(2, 16):
         for z in range(4, 18):
@@ -679,10 +738,12 @@ def autocrops(pack, rel, L):
                 d.set(x, 2, z, "farmland[moisture=7]")
             for x in range(3, 11):
                 d.set(x, 1, z, hopper("east"))
-        d.set(3, 2, ra, SB)                              # under the gate cell: the poured water spreads
-        d.set(3, 2, rb, WATER)
-        d.set(10, 2, ra, WATER)
-        d.set(10, 2, rb, WATER)
+        d.set(3, 2, ra, SB)                              # under the gate cell
+        # hydration water at farmland level, every source UNDER A SOLID BLOCK: a water cell under the flush path
+        # would be a "hole" the flush water runs into instead of spreading over the rows
+        for (x, z) in ((3, rb), (10, ra), (10, rb)):
+            d.set(x, 2, z, WATER)
+            d.set(x, 3, z, SB)
         for x in xs:
             d.set(x, 3, za, dispenser("south"))
             d.set(x, 3, zb, dispenser("north"))
@@ -693,12 +754,9 @@ def autocrops(pack, rel, L):
             d.set(2, 3, z, SB)
         for z in (za, zb):
             d.set(3, 3, z, SB)
+        for z in range(za, zb + 1):                      # R column at the east end
             d.set(10, 3, z, SB)
             d.set(10, 4, z, WIRE)
-        for z in (ra, rb):
-            d.set(11, 3, z, SB)
-            d.set(10, 4, z, GLASS)                       # R bridges over the end-water cells
-            d.set(10, 5, z, WIRE)
     # collector x11 (y1) -> barrel in the aisle floor
     for z in range(4, 11):
         d.set(11, 1, z, hopper("north"))
@@ -725,6 +783,7 @@ def autocrops(pack, rel, L):
         d.set(15, 4, z, rep("south", 4))
     for x in range(11, 16):
         d.set(x, 4, 8, WIRE)                             # into the R net at (10,4,8)
+    d.set(11, 4, 8, rep("east", 1))                      # signal boost
     # PRESS button: plant now (powers the block under the R dust at the north-east corner)
     d.set(10, 3, 3, button("north"))
     # ceiling over the fields with four hanging lanterns (light >= 10 on every crop)
@@ -733,22 +792,43 @@ def autocrops(pack, rel, L):
             d.set(x, top, z, PL)
     for (x, z) in ((5, 5), (8, 6), (5, 9), (8, 10)):
         lantern(d, x, top - 1, z)
-    for (x, z) in ((13, 3), (3, 3), (14, 10), (8, 16), (14, 17)):
-        lantern(d, x, 2 if z == 3 else 4, z, hanging=False) if (z == 3 or not d.air(x, 3, z)) else None
+    for (x, z) in ((14, 10), (8, 16), (14, 17)):
+        lantern(d, x, 4, z, hanging=False)
+    for x in (4, 12):
+        d.set(x, top, 3, PL)
+        lantern(d, x, top - 1, 3)
     roof(d, X1, Z1, X2, Z2, top + 1, axis="x")
     autowire(d)
     front(d, 13, Z1, 8, [
         ["CROP FARM", "QUARK - fully", "automatic", "wheat/carrot/"],
         ["...potato.", "BRING: 1 water", "bucket per", "flush dispenser"],
         ["+ 16 seeds,", "carrots, pota-", "toes for each", "row dispenser"],
-        ["SETUP: fill all", "dispensers, then", "PRESS the", "button: plants"],
+        ["SETUP: fill all", "dispensers,", "then PRESS the", "button: plants"],
         ["OUTPUT: barrel", "in the floor.", "~36 min cycle.", "Needs QUARK mod"]])
+    lab(d, 9, 3, 3, "north", ["PRESS: plant", "now (button", "on the left)"])
+    lab(d, 4, 3, 3, "north", ["INPUT rows N-S", "1 wheat seeds", "2 carrots", "3 potatoes"])
+    lab(d, 6, 3, 3, "north", ["4 wheat seeds", "16+ in each", "dispenser of", "the row"])
+    lab(d, 2, 3, 3, "north", ["FLUSH: 1 water", "bucket in each", "of the 2 west", "dispensers"])
+    lab(d, 11, 3, 3, "south", ["OUTPUT: barrel", "in the floor", "below me"])
+    guide(d, 15, 2, 3, "west", "Crop Farm", [
+        "CROP FARM\nNeeds QUARK (dispensers plant seeds, carrots, potatoes).\nFully automatic: 24 crops, picked "
+        "by a water flush and replanted about every 36 minutes.",
+        "BRING\n- 2 water buckets\n- 16+ wheat seeds, carrots or potatoes for each row dispenser\nSETUP\n1. A "
+        "water bucket in each of the 2 west dispensers.",
+        "2. Fill the rows, north to south: wheat seeds, carrots, potatoes, wheat seeds (stand on the platform "
+        "for the middle rows).\n3. Press the button in the aisle: all is planted.",
+        "HOW IT WORKS\nA sugar cane in the south-west corner is the timer. When it grows tall, the west "
+        "dispensers pour water over the rows (it breaks the crops) and scoop it up again.",
+        "Then the row dispensers plant again. Hoppers under the farmland carry everything to the OUTPUT barrel "
+        "in the aisle floor. Refill the dispensers from it. No bone meal needed.",
+        "TIPS\n- Don't break the hidden water under the stone blocks: it keeps the farmland wet.\n- Keep the "
+        "lanterns: crops need light.\n- The chunk must be loaded."])
     inputs = {}
     for (ra, rb, za, zb, ia, ib) in fields:
         for x in xs:
             inputs[(x, 3, za)] = [(ia, 16)]
             inputs[(x, 3, zb)] = [(ib, 16)]
         inputs[(2, 3, ra)] = [("minecraft:water_bucket", 1)]
-    d.farm_test(expect={"minecraft:wheat": 8, "minecraft:carrot": 4, "minecraft:potato": 4},
-                inputs=inputs, presses=[(10, 3, 3)], ticks=10000)
+    d.farm_test(expect={"minecraft:wheat": 6, "minecraft:carrot": 10, "minecraft:potato": 10},
+                inputs=inputs, presses=[(10, 3, 3)], ticks=14000)
     return d

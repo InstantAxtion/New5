@@ -545,6 +545,188 @@
    "spawns": [],
    "ticks": 7000
   },
+  "decorations/cropfarms/autocrops.blueprint": {
+   "blocks": [],
+   "blocks_min": 0,
+   "dimension": null,
+   "entities": [],
+   "expect": {
+    "minecraft:carrot": 10,
+    "minecraft:potato": 10,
+    "minecraft:wheat": 6
+   },
+   "inputs": {
+    "-1,2,11": [
+     [
+      "minecraft:wheat_seeds",
+      16
+     ]
+    ],
+    "-1,2,4": [
+     [
+      "minecraft:wheat_seeds",
+      16
+     ]
+    ],
+    "-1,2,7": [
+     [
+      "minecraft:carrot",
+      16
+     ]
+    ],
+    "-1,2,8": [
+     [
+      "minecraft:potato",
+      16
+     ]
+    ],
+    "-2,2,11": [
+     [
+      "minecraft:wheat_seeds",
+      16
+     ]
+    ],
+    "-2,2,4": [
+     [
+      "minecraft:wheat_seeds",
+      16
+     ]
+    ],
+    "-2,2,7": [
+     [
+      "minecraft:carrot",
+      16
+     ]
+    ],
+    "-2,2,8": [
+     [
+      "minecraft:potato",
+      16
+     ]
+    ],
+    "-3,2,11": [
+     [
+      "minecraft:wheat_seeds",
+      16
+     ]
+    ],
+    "-3,2,4": [
+     [
+      "minecraft:wheat_seeds",
+      16
+     ]
+    ],
+    "-3,2,7": [
+     [
+      "minecraft:carrot",
+      16
+     ]
+    ],
+    "-3,2,8": [
+     [
+      "minecraft:potato",
+      16
+     ]
+    ],
+    "-4,2,11": [
+     [
+      "minecraft:wheat_seeds",
+      16
+     ]
+    ],
+    "-4,2,4": [
+     [
+      "minecraft:wheat_seeds",
+      16
+     ]
+    ],
+    "-4,2,7": [
+     [
+      "minecraft:carrot",
+      16
+     ]
+    ],
+    "-4,2,8": [
+     [
+      "minecraft:potato",
+      16
+     ]
+    ],
+    "-6,2,5": [
+     [
+      "minecraft:water_bucket",
+      1
+     ]
+    ],
+    "-6,2,9": [
+     [
+      "minecraft:water_bucket",
+      1
+     ]
+    ],
+    "0,2,11": [
+     [
+      "minecraft:wheat_seeds",
+      16
+     ]
+    ],
+    "0,2,4": [
+     [
+      "minecraft:wheat_seeds",
+      16
+     ]
+    ],
+    "0,2,7": [
+     [
+      "minecraft:carrot",
+      16
+     ]
+    ],
+    "0,2,8": [
+     [
+      "minecraft:potato",
+      16
+     ]
+    ],
+    "1,2,11": [
+     [
+      "minecraft:wheat_seeds",
+      16
+     ]
+    ],
+    "1,2,4": [
+     [
+      "minecraft:wheat_seeds",
+      16
+     ]
+    ],
+    "1,2,7": [
+     [
+      "minecraft:carrot",
+      16
+     ]
+    ],
+    "1,2,8": [
+     [
+      "minecraft:potato",
+      16
+     ]
+    ]
+   },
+   "mine": [],
+   "outputs": [
+    "3,0,3"
+   ],
+   "presses": [
+    [
+     2,
+     2,
+     3
+    ]
+   ],
+   "spawns": [],
+   "ticks": 14000
+  },
   "decorations/cropfarms/autotrees.blueprint": {
    "blocks": [],
    "blocks_min": 0,
