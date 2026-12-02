@@ -1,0 +1,15 @@
+{
+  "icon": "farmworksquark.png",
+  "name": "Farmworks Quark",
+  "authors": [
+    "New5"
+  ],
+  "desc": "Fully automatic farms that need the Quark mod: self-breeding animal farms (feeding troughs), automatic block generators and harvesters (iron rods), automatic replanting (dispensers place blocks), pipes and crates. Only shows when Quark is installed.",
+  "mods": [
+    "structurize",
+    "minecolonies",
+    "quark"
+  ],
+  "version": "1",
+  "pack-format": "1"
+}

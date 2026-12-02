@@ -96,6 +96,7 @@ def premium_share(bp, gy):
 # --------------------------------------------------------------------------------------------- pack palettes
 # Starting vocabularies; a design may use any vanilla block it likes.
 PALETTES = {
+    "FarmworksQuark": None,   # filled below: same practical style as Farmworks
     # Farmworks: practical farm buildings – stone-brick plinths, spruce framing, cobble and glass
     "Farmworks": dict(
         wood="spruce", wood2="oak", log="stripped_spruce_log", plank="spruce_planks",
@@ -850,12 +851,12 @@ class Design:
                 return bp
             bp.tile_entities[self.hut_pos] = T.Compound({
                 "id": T.String("minecolonies:decorationcontroller"), "path": T.String(self.rel),
-                "name": T.String(name), "pack": T.String(self.pack), "Item": T.String(""),
+                "name": T.String(name), "pack": T.String(PACK_NAME.get(self.pack, self.pack)), "Item": T.String(""),
                 "mirror": T.Byte(0), "rotation": T.Int(0),
                 "blueprintDataProvider": T.Compound({
                     "corner1": pos(-hx, -hy, -hz),
                     "corner2": pos(bp.sx - 1 - hx, bp.sy - 1 - hy, bp.sz - 1 - hz),
-                    "path": T.String(self.rel), "schematicName": T.String(name), "pack": T.String(self.pack),
+                    "path": T.String(self.rel), "schematicName": T.String(name), "pack": T.String(PACK_NAME.get(self.pack, self.pack)),
                     "posTagMap": T.List[T.Compound]([
                         T.Compound({"tagPos": pos(x - hx, y - hy, z - hz),
                                     "tagNameList": T.List[T.Compound]([T.Compound({"tagName": T.String(n)})
@@ -1001,7 +1002,10 @@ def load_designs():
     return DESIGNS
 
 
+PALETTES["FarmworksQuark"] = dict(PALETTES["Farmworks"])
 STYLE_PACKS = ("Neoterra", "Hearthwood", "Cascadia")
+# pack.json "name" where it differs from the folder name (Structurize looks packs up by that name)
+PACK_NAME = {"FarmworksQuark": "Farmworks Quark"}
 
 
 def rels_for(base):

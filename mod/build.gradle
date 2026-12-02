@@ -37,7 +37,7 @@ tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
 // the four style packs ship inside the same jar
 processResources {
-    ['Neoterra', 'Hearthwood', 'Cascadia', 'Farmworks'].each { p ->
+    ['Neoterra', 'Hearthwood', 'Cascadia', 'Farmworks', 'FarmworksQuark'].each { p ->
         from("../stylepacks/${p}") { into "blueprints/neoterra/${p}" }
     }
     from('../stylepacks/Neoterra/neoterra.png')

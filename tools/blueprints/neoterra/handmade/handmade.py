@@ -31,8 +31,9 @@ def main():
                 tests[rel] = bp.farm_test
     if tests:
         import json
-        out = HERE.parents[3] / "mod/src/main/resources/data/neoterra/farmtests.json"
-        out.write_text(json.dumps({"pack": pack, "farms": tests}, indent=1, sort_keys=True) + "\n")
+        name = "farmtests.json" if pack == "Farmworks" else f"farmtests_{pack.lower()}.json"
+        out = HERE.parents[3] / "mod/src/main/resources/data/neoterra" / name
+        out.write_text(json.dumps({"pack": hm.PACK_NAME.get(pack, pack), "farms": tests}, indent=1, sort_keys=True) + "\n")
         print(f"{pack}: farm tests for {len(tests)} farms -> {out}")
     print(f"{pack}: {n} hand-made hut levels ({len(designs)} types)")
 

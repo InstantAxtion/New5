@@ -630,28 +630,35 @@ DESC = {
 # ------------------------------------------------------------------------------------------------ main
 def main():
     packs = {"Neoterra": "neoterra.png", "Hearthwood": "hearthwood.png", "Cascadia": "cascadia.png",
-             "Farmworks": "farmworks.png"}
+             "Farmworks": "farmworks.png", "FarmworksQuark": "farmworksquark.png"}
     n = 0
     sheet_rows = []
     for pack, logo in packs.items():
         root = ROOT / "stylepacks" / pack
         if not root.exists():
             continue
-        emblem(pack, 128).save(root / logo)
+        style = "Farmworks" if pack == "FarmworksQuark" else pack
+        logo_img = emblem(style, 128)
+        if pack == "FarmworksQuark":
+            # the Farmworks barn sign with a purple "Q" seal: farms that need Quark
+            dq = ImageDraw.Draw(logo_img)
+            dq.ellipse([82, 82, 124, 124], fill=(120, 60, 170, 255), outline=(255, 255, 255, 255), width=3)
+            dq.text((103, 103), "Q", font=ImageFont.truetype(FONT_SANS, 26), fill=(255, 255, 255, 255), anchor="mm")
+        logo_img.save(root / logo)
         if pack in DESC and (root / "pack.json").exists():
             import json
             meta = json.loads((root / "pack.json").read_text())
             meta["desc"] = DESC[pack]
             (root / "pack.json").write_text(json.dumps(meta, indent=2) + "\n")
-        row = [emblem(pack, 96)]
+        row = [emblem(style, 96)]
         for folder in sorted(p for p in root.rglob("*") if p.is_dir()):
             key = folder.name
             if key not in GLYPHS:
                 print(f"no glyph for {pack}/{folder.relative_to(root)}")
                 continue
-            badge(pack, 20, key).save(folder / "icon.png")
-            badge(pack, 20, key, disabled=True).save(folder / "icon_disabled.png")
-            row.append(badge(pack, 48, key))
+            badge(style, 20, key).save(folder / "icon.png")
+            badge(style, 20, key, disabled=True).save(folder / "icon_disabled.png")
+            row.append(badge(style, 48, key))
             n += 1
         sheet_rows.append((pack, row))
     out = ROOT / "docs" / "branding"

@@ -67,7 +67,7 @@ config = "neoterra.mixins.json"
 PACK_MCMETA = '{"pack": {"description": "Neoterra style pack resources", "pack_format": 34}}\n'
 
 
-PACKS = [ROOT / "stylepacks" / n for n in ("Neoterra", "Hearthwood", "Cascadia", "Farmworks")]
+PACKS = [ROOT / "stylepacks" / n for n in ("Neoterra", "Hearthwood", "Cascadia", "Farmworks", "FarmworksQuark")]
 
 
 def pack_files(pack):

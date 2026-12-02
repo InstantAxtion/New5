@@ -4915,6 +4915,94 @@
   "yard": {},
   "yard_seats": 0
  },
+ "decorations/animalfarms/autochickens.blueprint": {
+  "base": "autochickens",
+  "beds": 0,
+  "bookshelves": 0,
+  "cluster": null,
+  "floor_items": 0,
+  "hut": "minecolonies:decorationcontroller",
+  "items": {},
+  "level": 1,
+  "nocap": true,
+  "packs": [
+   "FarmworksQuark"
+  ],
+  "piece": true,
+  "racks": 0,
+  "seats": 0,
+  "spots": {},
+  "tagreq": {},
+  "tags": [],
+  "yard": {},
+  "yard_seats": 0
+ },
+ "decorations/animalfarms/autocows.blueprint": {
+  "base": "autocows",
+  "beds": 0,
+  "bookshelves": 0,
+  "cluster": null,
+  "floor_items": 0,
+  "hut": "minecolonies:decorationcontroller",
+  "items": {},
+  "level": 1,
+  "nocap": true,
+  "packs": [
+   "FarmworksQuark"
+  ],
+  "piece": true,
+  "racks": 0,
+  "seats": 0,
+  "spots": {},
+  "tagreq": {},
+  "tags": [],
+  "yard": {},
+  "yard_seats": 0
+ },
+ "decorations/animalfarms/autopigs.blueprint": {
+  "base": "autopigs",
+  "beds": 0,
+  "bookshelves": 0,
+  "cluster": null,
+  "floor_items": 0,
+  "hut": "minecolonies:decorationcontroller",
+  "items": {},
+  "level": 1,
+  "nocap": true,
+  "packs": [
+   "FarmworksQuark"
+  ],
+  "piece": true,
+  "racks": 0,
+  "seats": 0,
+  "spots": {},
+  "tagreq": {},
+  "tags": [],
+  "yard": {},
+  "yard_seats": 0
+ },
+ "decorations/animalfarms/autosheep.blueprint": {
+  "base": "autosheep",
+  "beds": 0,
+  "bookshelves": 0,
+  "cluster": null,
+  "floor_items": 0,
+  "hut": "minecolonies:decorationcontroller",
+  "items": {},
+  "level": 1,
+  "nocap": true,
+  "packs": [
+   "FarmworksQuark"
+  ],
+  "piece": true,
+  "racks": 0,
+  "seats": 0,
+  "spots": {},
+  "tagreq": {},
+  "tags": [],
+  "yard": {},
+  "yard_seats": 0
+ },
  "decorations/animalfarms/chickencooker.blueprint": {
   "base": "chickencooker",
   "beds": 0,
@@ -5201,6 +5289,28 @@
   "yard": {},
   "yard_seats": 0
  },
+ "decorations/craftfarms/storagehub.blueprint": {
+  "base": "storagehub",
+  "beds": 0,
+  "bookshelves": 0,
+  "cluster": null,
+  "floor_items": 0,
+  "hut": "minecolonies:decorationcontroller",
+  "items": {},
+  "level": 1,
+  "nocap": true,
+  "packs": [
+   "FarmworksQuark"
+  ],
+  "piece": true,
+  "racks": 0,
+  "seats": 0,
+  "spots": {},
+  "tagreq": {},
+  "tags": [],
+  "yard": {},
+  "yard_seats": 0
+ },
  "decorations/craftfarms/supersmelter.blueprint": {
   "base": "supersmelter",
   "beds": 0,
@@ -5213,6 +5323,94 @@
   "nocap": true,
   "packs": [
    "Farmworks"
+  ],
+  "piece": true,
+  "racks": 0,
+  "seats": 0,
+  "spots": {},
+  "tagreq": {},
+  "tags": [],
+  "yard": {},
+  "yard_seats": 0
+ },
+ "decorations/cropfarms/autochorus.blueprint": {
+  "base": "autochorus",
+  "beds": 0,
+  "bookshelves": 0,
+  "cluster": null,
+  "floor_items": 0,
+  "hut": "minecolonies:decorationcontroller",
+  "items": {},
+  "level": 1,
+  "nocap": true,
+  "packs": [
+   "FarmworksQuark"
+  ],
+  "piece": true,
+  "racks": 0,
+  "seats": 0,
+  "spots": {},
+  "tagreq": {},
+  "tags": [],
+  "yard": {},
+  "yard_seats": 0
+ },
+ "decorations/cropfarms/autococoa.blueprint": {
+  "base": "autococoa",
+  "beds": 0,
+  "bookshelves": 0,
+  "cluster": null,
+  "floor_items": 0,
+  "hut": "minecolonies:decorationcontroller",
+  "items": {},
+  "level": 1,
+  "nocap": true,
+  "packs": [
+   "FarmworksQuark"
+  ],
+  "piece": true,
+  "racks": 0,
+  "seats": 0,
+  "spots": {},
+  "tagreq": {},
+  "tags": [],
+  "yard": {},
+  "yard_seats": 0
+ },
+ "decorations/cropfarms/autocrops.blueprint": {
+  "base": "autocrops",
+  "beds": 0,
+  "bookshelves": 0,
+  "cluster": null,
+  "floor_items": 0,
+  "hut": "minecolonies:decorationcontroller",
+  "items": {},
+  "level": 1,
+  "nocap": true,
+  "packs": [
+   "FarmworksQuark"
+  ],
+  "piece": true,
+  "racks": 0,
+  "seats": 0,
+  "spots": {},
+  "tagreq": {},
+  "tags": [],
+  "yard": {},
+  "yard_seats": 0
+ },
+ "decorations/cropfarms/autotrees.blueprint": {
+  "base": "autotrees",
+  "beds": 0,
+  "bookshelves": 0,
+  "cluster": null,
+  "floor_items": 0,
+  "hut": "minecolonies:decorationcontroller",
+  "items": {},
+  "level": 1,
+  "nocap": true,
+  "packs": [
+   "FarmworksQuark"
   ],
   "piece": true,
   "racks": 0,
@@ -6044,6 +6242,116 @@
   ],
   "yard": {},
   "yard_seats": 4
+ },
+ "decorations/resourcefarms/autobasalt.blueprint": {
+  "base": "autobasalt",
+  "beds": 0,
+  "bookshelves": 0,
+  "cluster": null,
+  "floor_items": 0,
+  "hut": "minecolonies:decorationcontroller",
+  "items": {},
+  "level": 1,
+  "nocap": true,
+  "packs": [
+   "FarmworksQuark"
+  ],
+  "piece": true,
+  "racks": 0,
+  "seats": 0,
+  "spots": {},
+  "tagreq": {},
+  "tags": [],
+  "yard": {},
+  "yard_seats": 0
+ },
+ "decorations/resourcefarms/autoclay.blueprint": {
+  "base": "autoclay",
+  "beds": 0,
+  "bookshelves": 0,
+  "cluster": null,
+  "floor_items": 0,
+  "hut": "minecolonies:decorationcontroller",
+  "items": {},
+  "level": 1,
+  "nocap": true,
+  "packs": [
+   "FarmworksQuark"
+  ],
+  "piece": true,
+  "racks": 0,
+  "seats": 0,
+  "spots": {},
+  "tagreq": {},
+  "tags": [],
+  "yard": {},
+  "yard_seats": 0
+ },
+ "decorations/resourcefarms/autocobble.blueprint": {
+  "base": "autocobble",
+  "beds": 0,
+  "bookshelves": 0,
+  "cluster": null,
+  "floor_items": 0,
+  "hut": "minecolonies:decorationcontroller",
+  "items": {},
+  "level": 1,
+  "nocap": true,
+  "packs": [
+   "FarmworksQuark"
+  ],
+  "piece": true,
+  "racks": 0,
+  "seats": 0,
+  "spots": {},
+  "tagreq": {},
+  "tags": [],
+  "yard": {},
+  "yard_seats": 0
+ },
+ "decorations/resourcefarms/autoconcrete.blueprint": {
+  "base": "autoconcrete",
+  "beds": 0,
+  "bookshelves": 0,
+  "cluster": null,
+  "floor_items": 0,
+  "hut": "minecolonies:decorationcontroller",
+  "items": {},
+  "level": 1,
+  "nocap": true,
+  "packs": [
+   "FarmworksQuark"
+  ],
+  "piece": true,
+  "racks": 0,
+  "seats": 0,
+  "spots": {},
+  "tagreq": {},
+  "tags": [],
+  "yard": {},
+  "yard_seats": 0
+ },
+ "decorations/resourcefarms/autostone.blueprint": {
+  "base": "autostone",
+  "beds": 0,
+  "bookshelves": 0,
+  "cluster": null,
+  "floor_items": 0,
+  "hut": "minecolonies:decorationcontroller",
+  "items": {},
+  "level": 1,
+  "nocap": true,
+  "packs": [
+   "FarmworksQuark"
+  ],
+  "piece": true,
+  "racks": 0,
+  "seats": 0,
+  "spots": {},
+  "tagreq": {},
+  "tags": [],
+  "yard": {},
+  "yard_seats": 0
  },
  "decorations/resourcefarms/basaltgen.blueprint": {
   "base": "basaltgen",

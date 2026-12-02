@@ -56,6 +56,7 @@ final class FarmTest
     private static final class Farm
     {
         String rel;
+        String pack = "Farmworks";
         JsonObject spec;
         BlockPos origin;        // world position of blueprint (0,0,0)
         BlockPos anchor;        // world position of the controller
@@ -118,17 +119,25 @@ final class FarmTest
 
     private void setup(final ServerLevel level) throws Exception
     {
-        final JsonObject root;
-        try (InputStream in = FarmTest.class.getResourceAsStream("/data/neoterra/farmtests.json"))
+        // one test list per farm pack: Farmworks, and Farmworks Quark (farms that need the Quark mod)
+        final List<JsonObject> roots = new ArrayList<>();
+        for (final String name : new String[] {"/data/neoterra/farmtests.json", "/data/neoterra/farmtests_farmworksquark.json"})
         {
-            if (in == null)
+            try (InputStream in = FarmTest.class.getResourceAsStream(name))
             {
-                throw new IllegalStateException("data/neoterra/farmtests.json missing");
+                if (in != null)
+                {
+                    roots.add(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject());
+                }
             }
-            root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+        }
+        if (roots.isEmpty())
+        {
+            throw new IllegalStateException("data/neoterra/farmtests.json missing");
         }
         final String only = System.getProperty("neoterra.farmtest.only", "");
         int i = 0;
+        for (final JsonObject root : roots)
         for (final Map.Entry<String, JsonElement> e : root.getAsJsonObject("farms").entrySet())
         {
             if (!only.isEmpty() && !e.getKey().contains(only))
@@ -137,6 +146,7 @@ final class FarmTest
             }
             final Farm f = new Farm();
             f.rel = e.getKey();
+            f.pack = root.has("pack") ? root.get("pack").getAsString() : "Farmworks";
             f.spec = e.getValue().getAsJsonObject();
             f.ticks = f.spec.has("ticks") ? f.spec.get("ticks").getAsInt() : 6000;
             final String dim = f.spec.has("dimension") && !f.spec.get("dimension").isJsonNull() ? f.spec.get("dimension").getAsString() : "";
@@ -156,7 +166,7 @@ final class FarmTest
         for (final Farm f : farms)
         {
             final ServerLevel level = f.lvl == null ? ow : f.lvl;
-            final Blueprint bp = StructurePacks.getBlueprint(root(), f.rel, level.registryAccess());
+            final Blueprint bp = StructurePacks.getBlueprint(f.pack, f.rel, level.registryAccess());
             if (bp == null)
             {
                 f.error = "blueprint did not load";
@@ -508,7 +518,7 @@ final class FarmTest
                 ok = false;
                 sb.append("no farm_output container tagged, ");
             }
-            log("%s %s: %s%s; all containers: %s", ok ? "PASS" : "FAIL", f.rel, sb, f.error == null ? "" : " error: " + f.error, inBox);
+            log("%s %s%s: %s%s; all containers: %s", ok ? "PASS" : "FAIL", f.pack.equals("Farmworks") ? "" : f.pack + ":", f.rel, sb, f.error == null ? "" : " error: " + f.error, inBox);
             all &= ok;
             pass += ok ? 1 : 0;
         }

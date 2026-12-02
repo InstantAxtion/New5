@@ -96,6 +96,11 @@ MODDED = {
     "domum_ornamentum:panel": {"facing", "half", "open", "type", "waterlogged"},
     "domum_ornamentum:vanilla_trapdoors_compat": {"facing", "half", "open", "powered", "type", "waterlogged"},
     "domum_ornamentum:center_light": set(),
+    # Quark (Farmworks Quark pack only)
+    "quark:feeding_trough": {"full"}, "quark:iron_rod": {"connected", "facing"},
+    "quark:pipe": {"north", "south", "east", "west", "up", "down", "enclosed", "waterlogged"},
+    "quark:encased_pipe": {"north", "south", "east", "west", "up", "down", "enclosed", "waterlogged"},
+    "quark:crate": {"open"}, "quark:grate": {"waterlogged", "lavalogged"}, "quark:chute": {"enabled"},
 }
 
 

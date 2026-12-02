@@ -11,6 +11,7 @@ LOG=$(mktemp /tmp/farmtest.XXXXXX.log)
   flock 9
   cd "$ROOT"
   python3 "$HERE/handmade.py" stylepacks/Farmworks Farmworks
+  python3 "$HERE/handmade.py" stylepacks/FarmworksQuark FarmworksQuark
   cd mod
   timeout 1500 gradle runFarmtest --offline -q -Pfarm="${1:-}" > "$LOG" 2>&1 || true
 ) 9>"$LOCK"
