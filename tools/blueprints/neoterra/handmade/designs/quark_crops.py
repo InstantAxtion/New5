@@ -167,6 +167,7 @@ def cane_timer(d, cx, b, cz, tall=1, hop="east"):
     d.set(cx, b + 1, cz, "sugar_cane[age=0]")
     for y in range(b + 2, cy + 1):
         d.set(cx, y, cz, AIR)
+        d.__dict__.setdefault("keep_air", set()).add((cx, y, cz))   # glass_case() must leave the cane room free
     d.set(cx, cy + 1, cz, GLASS)                         # cap: the cane never grows past the observer's cell
     d.set(cx - 1, b + 2, cz, piston("east"))
     d.set(cx - 1, b + 1, cz, SB)
@@ -192,7 +193,7 @@ def glass_case(d, x1, y1, z1, x2, y2, z2):
     for x in range(x1, x2 + 1):
         for y in range(y1, y2 + 1):
             for z in range(z1, z2 + 1):
-                if d.air(x, y, z):
+                if d.air(x, y, z) and (x, y, z) not in d.__dict__.get("keep_air", ()):
                     d.set(x, y, z, GLASS)
 
 
@@ -471,7 +472,6 @@ def autococoa(pack, rel, L):
         if d.air(3, 3, z):
             d.set(3, 3, z, SB)
     glass_case(d, 2, 3, 12, 4, 5, 15 - 1)
-    d.set(3, 5, 14, AIR) if False else None
     # PRESS button (plant now) on the R stone at the east end of row z12
     d.set(14, 3, Z + 3, button("east"))
     # aisle (x14..16), light, furniture
@@ -629,4 +629,126 @@ def autochorus(pack, rel, L):
     d.farm_test(expect={"minecraft:chorus_fruit": 4},
                 inputs={(cx - 1, 4, cz): [("minecraft:chorus_flower", 8)] for cx in shafts},
                 ticks=5000, dimension="end")
+    return d
+
+
+# ============================================================================================ crop farm
+@design("autocrops")
+def autocrops(pack, rel, L):
+    """Fully automatic wheat / carrot / potato farm: a water flush picks everything, Quark dispensers replant every
+    crop, a sugar-cane timer runs it (no bone meal needed).
+
+    Two fields, each two crop rows of 6 on farmland (x4..9): field 1 rows z5 (wheat) / z6 (carrots), field 2 rows
+    z9 (potatoes) / z10 (wheat); different crops in neighbouring rows grow fastest. Every crop has a dispenser on the
+    row's outer side (z4 / z7 / z8 / z11, facing the crop) with seeds / carrots / potatoes: Quark's placing
+    behaviour plants on empty farmland (needs light >= 8 there: four lanterns under the ceiling).
+    Water: hydration sources at farmland level (3,2,6), (10,2,5..6), (3,2,10), (10,2,9..10) keep every farmland
+    block within 4 of water. Flush: the water dispenser W (2,3,5) / (2,3,9) facing east holds ONE water bucket; on
+    the first pulse it pours a source into the gate cell (3,3,z) (solid under it, so the water spreads), the water
+    runs 7 blocks east over both rows and breaks every crop (crops cannot hold water); 64 gt later the second pulse
+    scoops the source up again and the flow drains. Items land on the farmland / in the end water and the hoppers
+    under them (y1) carry them to the collector x11 -> OUTPUT barrel in the aisle floor (11,1,3).
+    Timer: sugar cane on mud (3,1,17), observer at its 3rd block: one pulse per 32 random ticks of the cane (~36 min;
+    a crop needs 7 growth steps at ~1/4 per random tick, so most are ripe by then; an unripe crop drops its seed /
+    carrot / potato, which is what replants it). The pulse P: repeater A -> flush net F (pour, gt 8);
+    8 repeaters along z15 -> F again (scoop, gt 72); 8 more repeaters (z15 -> x15) -> replant net R (gt ~140,
+    the water is gone by then). The PRESS button (10,3,3) fires R by hand: plants the first crops."""
+    d = Design(pack, rel, size=(18, 20, 20), gy=1, paving="grass_block")
+    X1, Z1, X2, Z2, top = 1, 2, 16, 18, 7
+    for x in range(X1 + 1, X2):
+        for z in range(Z1 + 1, Z2):
+            d.set(x, 1, z, SS)
+    walls(d, X1, Z1, X2, Z2, 2, top)
+    for (x, z) in ((5, Z1), (9, Z1), (X1, 6), (X1, 10), (X1, 14), (X2, 6), (X2, 10), (X2, 14), (5, Z2), (9, Z2),
+                   (13, Z2)):
+        for y in (3, 4, 5):
+            if "cobblestone" in d.get(x, y, z):
+                d.set(x, y, z, "glass_pane")
+    # machine bed: y2 over the fields, y2..3 platform for the east and south machinery
+    for x in range(2, 16):
+        for z in range(4, 18):
+            d.set(x, 2, z, SB)
+            if x >= 11 or z >= 12:
+                d.set(x, 3, z, SB)
+    xs = range(4, 10)
+    fields = ((5, 6, 4, 7, "minecraft:wheat_seeds", "minecraft:carrot"),
+              (9, 10, 8, 11, "minecraft:potato", "minecraft:wheat_seeds"))
+    for (ra, rb, za, zb, _ia, _ib) in fields:
+        for z in (ra, rb):
+            for x in xs:
+                d.set(x, 2, z, "farmland[moisture=7]")
+            for x in range(3, 11):
+                d.set(x, 1, z, hopper("east"))
+        d.set(3, 2, ra, SB)                              # under the gate cell: the poured water spreads
+        d.set(3, 2, rb, WATER)
+        d.set(10, 2, ra, WATER)
+        d.set(10, 2, rb, WATER)
+        for x in xs:
+            d.set(x, 3, za, dispenser("south"))
+            d.set(x, 3, zb, dispenser("north"))
+            d.set(x, 4, za, WIRE)
+            d.set(x, 4, zb, WIRE)
+        d.set(2, 3, ra, dispenser("east"))              # W: one water bucket
+        for z in (za, rb, zb):
+            d.set(2, 3, z, SB)
+        for z in (za, zb):
+            d.set(3, 3, z, SB)
+            d.set(10, 3, z, SB)
+            d.set(10, 4, z, WIRE)
+        for z in (ra, rb):
+            d.set(11, 3, z, SB)
+            d.set(10, 4, z, GLASS)                       # R bridges over the end-water cells
+            d.set(10, 5, z, WIRE)
+    # collector x11 (y1) -> barrel in the aisle floor
+    for z in range(4, 11):
+        d.set(11, 1, z, hopper("north"))
+    output(d, 11, 1, 3)
+    # flush net F: x2, on the W dispensers and blocks, down to z13
+    for z in range(5, 14):
+        d.set(2, 4, z, WIRE)
+        if d.air(2, 3, z):
+            d.set(2, 3, z, SB)
+    # timer (south-west) and the delay lines on the south platform (dust y4 on y3)
+    cane_timer(d, 3, 1, 17, tall=2, hop=None)
+    d.set(2, 4, 14, rep("south", 4))                    # A: P (2,4,15) -> F (gt 8)
+    for x in range(4, 12):
+        d.set(x, 4, 15, rep("west", 4))                  # C: 8 x 8 gt
+    d.set(12, 4, 15, WIRE)                               # N2
+    d.set(12, 4, 14, WIRE)
+    for x in range(4, 13):
+        d.set(x, 4, 13, WIRE)                            # back west to F (scoop, gt 72)
+    d.set(3, 4, 13, rep("east", 1))
+    d.set(13, 4, 15, rep("west", 4))                     # R delay: 2 + 6 repeaters
+    d.set(14, 4, 15, rep("west", 4))
+    d.set(15, 4, 15, WIRE)
+    for z in range(9, 15):
+        d.set(15, 4, z, rep("south", 4))
+    for x in range(11, 16):
+        d.set(x, 4, 8, WIRE)                             # into the R net at (10,4,8)
+    # PRESS button: plant now (powers the block under the R dust at the north-east corner)
+    d.set(10, 3, 3, button("north"))
+    # ceiling over the fields with four hanging lanterns (light >= 10 on every crop)
+    for x in range(2, 11):
+        for z in range(4, 12):
+            d.set(x, top, z, PL)
+    for (x, z) in ((5, 5), (8, 6), (5, 9), (8, 10)):
+        lantern(d, x, top - 1, z)
+    for (x, z) in ((13, 3), (3, 3), (14, 10), (8, 16), (14, 17)):
+        lantern(d, x, 2 if z == 3 else 4, z, hanging=False) if (z == 3 or not d.air(x, 3, z)) else None
+    roof(d, X1, Z1, X2, Z2, top + 1, axis="x")
+    autowire(d)
+    front(d, 13, Z1, 8, [
+        ["CROP FARM", "QUARK - fully", "automatic", "wheat/carrot/"],
+        ["...potato.", "BRING: 1 water", "bucket per", "flush dispenser"],
+        ["+ 16 seeds,", "carrots, pota-", "toes for each", "row dispenser"],
+        ["SETUP: fill all", "dispensers, then", "PRESS the", "button: plants"],
+        ["OUTPUT: barrel", "in the floor.", "~36 min cycle.", "Needs QUARK mod"]])
+    inputs = {}
+    for (ra, rb, za, zb, ia, ib) in fields:
+        for x in xs:
+            inputs[(x, 3, za)] = [(ia, 16)]
+            inputs[(x, 3, zb)] = [(ib, 16)]
+        inputs[(2, 3, ra)] = [("minecraft:water_bucket", 1)]
+    d.farm_test(expect={"minecraft:wheat": 8, "minecraft:carrot": 4, "minecraft:potato": 4},
+                inputs=inputs, presses=[(10, 3, 3)], ticks=10000)
     return d
