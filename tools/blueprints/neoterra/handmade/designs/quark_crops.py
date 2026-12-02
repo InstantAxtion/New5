@@ -149,12 +149,13 @@ def autowire(d):
 # ============================================================================================ cane timer
 def cane_timer(d, cx, b, cz, tall=1, hop="east"):
     """Sugar-cane timer: cane on MUD (cx, b, cz) with a water source east of the mud; the observer watches the cell
-    `tall` + 1 blocks up the cane (tall=1: the 2nd block -> one pulse every 16 random ticks of the cane, ~18 min;
-    tall=2: the 3rd block -> every 32 random ticks, ~36 min). The observer O (cx, cy, cz-1) faces south (watches
+    `tall` + 1 blocks up the cane. Only tall=2 is used: the observer watches the 3rd block -> one pulse every
+    32 random ticks of the cane (~36 min). (tall=1 - observer on the cut cell itself - oscillates: the piston head
+    moving in and out of the watched cell re-triggers the observer.) The observer O (cx, cy, cz-1) faces south (watches
     the cane), its back pulses into the dust (cx, cy, cz-2); that dust runs west and down to the cutting piston
     (cx-1, b+2, cz) (facing east, cuts at the 2nd block - everything above breaks too; the bottom block stays and
     grows again). The cut cane falls on the mud (a hopper under the mud facing `hop` takes it, or it despawns).
-    When the piston cuts, the observer is still powered from its own pulse, so it gives ONE pulse per cycle.
+    The 3rd block breaks one tick after the cut, while the observer is still powered: ONE pulse per cycle.
     Returns the pulse dust cell (cx, cy, cz-2): continue the trigger line from its north side."""
     cy = b + 1 + tall
     d.set(cx, b - 1, cz, hopper(hop) if hop else SB)
@@ -440,8 +441,8 @@ def autococoa(pack, rel, L):
     first horizontal looking-direction with a jungle log behind; for a dispenser that is its own facing).
     Harvest line H: dust on the stones over the log row (x,5,9); each stone (x,4,9) powers the two pistons beside it.
     Replant line R: dust on the stones behind the dispensers (x,4,6) / (x,4,12), joined round the east end (x13).
-    Timer: sugar cane on mud at (3,2,14), observer at its 2nd block (one pulse per 16 random ticks of the cane,
-    ~18 minutes - a pod needs 2 growth steps at 1/5 per random tick, so ~86 % of the pods are ripe by then; an
+    Timer: sugar cane on mud at (3,2,14), observer at its 3rd block (one pulse per 32 random ticks of the cane,
+    ~36 minutes - a pod needs 2 growth steps at 1/5 per random tick, so nearly all pods are ripe by then; an
     unripe pod still gives the bean back that replants it). Pulse -> repeater (8 gt) -> H (pistons pick) ->
     2 more repeaters (16 gt later) -> R (dispensers plant on the now empty logs).
     The PRESS button (14,3,12) fires R by hand: plants the first pods right after the build (and refills gaps).
@@ -498,7 +499,7 @@ def autococoa(pack, rel, L):
     output(d, 14, 2, Z + 1)
     # timer (west) and the trigger line: (3,4,12) -> (3,4,11) -> rep (3,4,10) -> H node (3,4,9) -> up (4,5,9)
     #                                    H node -> rep (3,4,8) -> rep (3,4,7) -> R row start (3,4,6)
-    p = cane_timer(d, 3, 2, 14, tall=1, hop=None)
+    p = cane_timer(d, 3, 2, 14, tall=2, hop=None)
     d.set(3, 4, 11, WIRE)
     d.set(3, 4, 10, rep("south", 4))
     d.set(3, 4, 9, WIRE)
@@ -508,6 +509,7 @@ def autococoa(pack, rel, L):
         if d.air(3, 3, z):
             d.set(3, 3, z, SB)
     glass_case(d, 2, 3, 12, 4, 5, 15 - 1)
+    d.set(3, 6, 13, GLASS)
     # PRESS button (plant now) on the R stone at the east end of row z12
     d.set(14, 3, Z + 3, button("east"))
     # aisle (x14..16), light, furniture
@@ -525,7 +527,7 @@ def autococoa(pack, rel, L):
         ["COCOA FARM", "QUARK - fully", "automatic", "Makes: cocoa"],
         ["BRING: cocoa", "beans, 16 for", "each of the 14", "dispensers"],
         ["SETUP: 1. Fill", "all dispensers", "with beans", "2. PRESS button"],
-        ["It picks + re-", "plants itself", "every ~18 min", "(cane timer)"],
+        ["It picks + re-", "plants itself", "every ~36 min", "(cane timer)"],
         ["OUTPUT: barrel", "in the aisle.", "Needs QUARK", "mod installed"]])
     label(d, 14, 3, Z + 2, "east", ["PRESS: plant", "now (first", "time, or to", "refill gaps)"])
     lab(d, 14, 3, Z - 1, "east", ["INPUT: cocoa", "beans in all", "14 dispensers", "(2 rows)"])
@@ -533,7 +535,7 @@ def autococoa(pack, rel, L):
     lab(d, 2, 3, 11, "north", ["TIMER: sugar", "cane + observer", "start every", "harvest"])
     guide(d, 16, 2, 5, "west", "Cocoa Farm", [
         "COCOA FARM\nNeeds QUARK (dispensers plant cocoa beans).\nFully automatic: 14 pods on jungle logs are "
-        "picked and replanted about every 18 minutes. ~35-40 beans a harvest.",
+        "picked and replanted about every 36 minutes. ~40 beans a harvest.",
         "BRING\n16+ cocoa beans for each of the 14 dispensers (2 rows by the logs).\nSETUP\n1. Fill all "
         "dispensers.\n2. Press the button in the aisle once: it plants all pods now.",
         "HOW IT WORKS\nA sugar cane in the west corner is the timer: when it grows, an observer fires the pistons "
@@ -544,7 +546,7 @@ def autococoa(pack, rel, L):
         "in the timer corner.\n- The timer only runs while the chunk is loaded."])
     d.farm_test(expect={"minecraft:cocoa_beans": 30},
                 inputs={(x, 3, z): [("minecraft:cocoa_beans", 16)] for x in xs for z in (Z - 2, Z + 2)},
-                presses=[(14, 3, Z + 3)], ticks=7000)
+                presses=[(14, 3, Z + 3)], ticks=12000)
     return d
 
 
@@ -567,10 +569,10 @@ def autochorus(pack, rel, L):
         delay loop (24 gt): P cuts first, the plant has fallen apart, then D plants;
       * hoppers in the floor (y3) round the base take the fruit -> collector row z13 -> OUTPUT barrel (14,3,13).
       * flowers for D come in through the gallery hopper (cx-2,4,5) and a hopper line into D's back.
-    Timer: sugar cane on mud (4,1,15) under the south gallery, observer at its 2nd block: one pulse per 16 random
-    ticks of the cane (~18 minutes; random ticks drive the chorus as well, so the timer keeps pace with the plants:
+    Timer: sugar cane on mud (4,1,15) under the south gallery, observer at its 3rd block: one pulse per 32 random
+    ticks of the cane (~36 minutes; random ticks drive the chorus as well, so the timer keeps pace with the plants:
     a chorus flower grows at most one step per random tick and a plant is fully grown - all flowers dead - after
-    roughly 10-15 steps). The pulse runs through a repeater (8 gt) up the cellar line x6 into the bus (z4) and to
+    roughly 10-15 steps). The pulse runs west and down into the cellar, through a repeater (8 gt) up the line x6 into the bus (z4) and to
     both shafts."""
     d = Design(pack, rel, size=(20, 20, 18), gy=1, paving="end_stone")
     X1, Z1, X2, Z2, top = 1, 2, 18, 16, 6
@@ -640,9 +642,10 @@ def autochorus(pack, rel, L):
         d.set(x, 3, 13, hopper("east"))
     d.set(14, 2, 13, SB)
     output(d, 14, 3, 13)
-    # timer under the south gallery and the trigger: (4,3,13) -> (5,2,13) -> (6,2,13) -> rep (6,2,12) -> x6 north
-    cane_timer(d, 4, 1, 15, tall=1, hop=None)
-    d.set(5, 2, 13, WIRE)
+    # timer under the south gallery; trigger: pulse net -> (2,2,14) -> z13 east (y2) -> rep (6,2,12) -> x6 north
+    cane_timer(d, 4, 1, 15, tall=2, hop=None)
+    for (x, z) in ((2, 14), (2, 13), (3, 13), (4, 13), (5, 13)):
+        d.set(x, 2, z, WIRE)
     d.set(6, 2, 13, WIRE)
     d.set(6, 2, 12, rep("south", 4))
     for z in range(5, 12):
@@ -672,14 +675,14 @@ def autochorus(pack, rel, L):
         ["CHORUS FARM", "QUARK - fully", "automatic.", "Build: THE END"],
         ["BRING: chorus", "flowers: 2 for", "the builder +", "a stack to feed"],
         ["SETUP: put the", "flowers in the", "2 hoppers on", "the gallery"],
-        ["It cuts and", "replants alone", "every ~18 min", "(cane timer)"],
+        ["It cuts and", "replants alone", "every ~36 min", "(cane timer)"],
         ["OUTPUT: barrel", "at the end of", "the aisle.", "Needs QUARK mod"]])
     lab(d, 2, 4, 4, "north", ["INPUT: chorus", "flowers into", "this hopper", "(west shaft)"])
     lab(d, 8, 4, 4, "north", ["INPUT: chorus", "flowers into", "this hopper", "(east shaft)"])
     lab(d, 14, 3, 12, "east", ["OUTPUT: chorus", "fruit in the", "barrel next to", "me (south)"])
     guide(d, 17, 2, 8, "west", "Chorus Farm", [
         "CHORUS FARM\nBuild in THE END. Needs QUARK (dispensers plant chorus flowers).\nFully automatic: 2 chorus "
-        "plants are cut and replanted about every 18 minutes.",
+        "plants are cut and replanted about every 36 minutes.",
         "BRING\n- 2 chorus flowers for the builder\n- a stack of chorus flowers\nSETUP\nUp the stairs to the "
         "gallery: put the flowers into the 2 hoppers there. They run to the dispensers.",
         "HOW IT WORKS\nA sugar cane timer under the south gallery fires a piston that breaks each plant's base: "
@@ -690,7 +693,7 @@ def autochorus(pack, rel, L):
         "empty.\n- The timer only runs while the chunk is loaded."])
     d.farm_test(expect={"minecraft:chorus_fruit": 4},
                 inputs={(cx - 1, 4, cz): [("minecraft:chorus_flower", 8)] for cx in shafts},
-                ticks=5000, dimension="end")
+                ticks=9000, dimension="end")
     return d
 
 

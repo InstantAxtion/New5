@@ -435,7 +435,7 @@
    ],
    "presses": [],
    "spawns": [],
-   "ticks": 5000
+   "ticks": 9000
   },
   "decorations/cropfarms/autococoa.blueprint": {
    "blocks": [],
@@ -543,7 +543,7 @@
     ]
    ],
    "spawns": [],
-   "ticks": 7000
+   "ticks": 12000
   },
   "decorations/cropfarms/autocrops.blueprint": {
    "blocks": [],
