@@ -43,55 +43,87 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
-   "entities": [],
+   "entities": [
+    [
+     "minecraft:cow",
+     2
+    ]
+   ],
    "expect": {
-    "minecraft:beef": 5,
+    "minecraft:beef": 3,
     "minecraft:leather": 1
    },
    "inputs": {},
    "mine": [],
    "outputs": [
-    "-5,1,9"
+    "-6,1,11"
    ],
    "presses": [],
    "spawns": [
     [
      "minecraft:cow",
-     -3,
+     -4,
+     5,
+     5,
+     1,
+     true
+    ],
+    [
+     "minecraft:cow",
+     -2,
+     5,
+     7,
+     1,
+     true
+    ],
+    [
+     "minecraft:cow",
+     0,
+     5,
+     6,
+     1,
+     true
+    ],
+    [
+     "minecraft:cow",
+     2,
+     5,
+     5,
+     1,
+     true
+    ],
+    [
+     "minecraft:cow",
      4,
-     9,
-     1
+     5,
+     7,
+     1,
+     true
+    ],
+    [
+     "minecraft:cow",
+     -3,
+     5,
+     6,
+     1,
+     true
     ],
     [
      "minecraft:cow",
      -1,
-     4,
-     9,
+     5,
+     5,
      1
     ],
     [
      "minecraft:cow",
      1,
-     4,
-     9,
+     5,
+     7,
      1
-    ],
-    [
-     "minecraft:cow",
-     3,
-     4,
-     9,
-     1
-    ],
-    [
-     "minecraft:cow",
-     -2,
-     4,
-     6,
-     2
     ]
    ],
-   "ticks": 1500
+   "ticks": 30000
   },
   "decorations/animalfarms/froglight.blueprint": {
    "blocks": [],

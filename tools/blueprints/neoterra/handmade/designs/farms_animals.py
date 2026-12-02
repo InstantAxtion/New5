@@ -425,94 +425,112 @@ def chickencooker(pack, rel, L):
 # ================================================================================================ cows
 @design("cowbreeder")
 def cowbreeder(pack, rel, L):
-    """Cow breeding pen with calf crusher stalls (semi-automatic: the PLAYER breeds the cows with wheat; the rest is
+    """Cow breeding pen with a calf trap (semi-automatic: the PLAYER breeds the cows with wheat; the rest is
     automatic). Output is RAW beef + leather (cook it in the smoker by the chest) - a lava blade does not work for
     cows: a 10-heart cow jumps around in the lava for a second and its drops fly up into the lava and burn.
 
-    Pen (feet level y5, grass floor y4). Along its south side four 1-high alcoves (c,5,9), c = 6, 8, 10, 12:
-    calves (0.7 high) wander in, adults (1.4) cannot. When a calf grows up inside an alcove it no longer fits
-    (a grown-up entity is only nudged ~0.2 blocks to find room) and suffocates. The drops land on the floor block
-    (c,4,9); a HOPPER MINECART on the rail under it (c,3,9) pulls them through the block, the hopper under the rail
-    (c,2,9) empties the cart into the hopper line west to the chest at (4,2,9). Adults never enter the alcoves."""
+    Pen x4..14 z5..7, grass floor y5 (feet y6). Its south side z8 is a 1-high slot (ceiling y7) floored with OPEN
+    trapdoors (y5), and behind it a 1-high grass strip z9 (bait: grass is where cows like to wander). Adults (1.4
+    high) cannot enter the slot. Mob pathfinding treats an open trapdoor as floor, so a calf (0.7 high) heading for
+    the bait strip walks onto the trapdoors and drops through them into the channel below.
+    Channel y4 on a MUD floor (y3, 14/16 high), x4..14: water sources z6 (under the pen), flowing z7 (lvl 1),
+    z8 (lvl 2, under the trapdoors), z9 (lvl 3); z10 is a dry kill row (rails stop the flowing water - flowing water
+    cannot enter a waterloggable block). The shallow current pushes everything south: calves (pushed 0.014 b/t,
+    walking only ~0.004 b/t in water) cannot get back north, items float to the dry row. Under z9/z10 the ceiling
+    is y5 (grass/stone), so on mud the room is 1.125 high: a calf fits, a grown cow (1.4) does not. When it grows up
+    there the game can only nudge it ~0.2 blocks, finds no room, and its eyes (1.3 above the feet, >= y5.175) are in
+    the ceiling block: it suffocates. Drops lie on the mud of the dry row (or float there); the hoppers under the mud
+    (y2, a mud block is not a full collision cube so hoppers pull items through it) carry them west to the chest
+    at (3,2,11) in the back aisle. Adults never enter the slot; the 2 breeders stay in the pen."""
     d = Design(pack, rel, size=(19, 14, 15), gy=1, paving="grass_block")
     X1, Z1, X2, Z2, top = 1, 2, 17, 13, 8
     cx = 9
     barn(d, X1, Z1, X2, Z2, top, cx, windows=[(3, Z1), (5, Z1), (13, Z1), (15, Z1), (X1, 6), (X2, 6),
                                                (X1, 11), (X2, 11)])
-    stalls = (6, 8, 10, 12)
-    # pen platform (z4..7)
-    d.fill(3, 2, 4, 15, 3, 7, SB)
-    d.fill(3, 4, 4, 15, 4, 7, GRASS)
+    cols = range(4, 15)
+    # pen platform (z4..7) and trap block (z8..10): stone y2..4, grass y5 under the pen, stall block y5..7 behind
+    d.fill(3, 2, 4, 15, 4, 10, SB)
+    d.fill(3, 5, 4, 15, 5, 7, GRASS)
+    d.fill(3, 5, 8, 15, 7, 10, SB)
     for x in range(3, 16):
-        d.set(x, 5, 4, FENCE)
+        d.set(x, 6, 4, FENCE)
     for z in range(5, 8):
-        d.set(3, 5, z, FENCE)
-        d.set(15, 5, z, FENCE)
-    d.set(cx, 5, 4, "spruce_fence_gate[facing=north,in_wall=false,open=false,powered=false]")
-    # stall block z8..10, y2..6: alcoves 2 deep (z8..9) open north into the pen; service aisle z10..12 under it
-    d.fill(3, 2, 8, 15, 6, 10, SB)
+        d.set(3, 6, z, FENCE)
+        d.set(15, 6, z, FENCE)
+    d.set(cx, 6, 4, "spruce_fence_gate[facing=north,in_wall=false,open=false,powered=false]")
+    trapdoor = "spruce_trapdoor[facing=north,half=bottom,open=true,powered=false,waterlogged=false]"
+    for x in cols:
+        for z in range(6, 11):
+            d.set(x, 3, z, "mud")                         # channel floor (14/16 high)
+        d.set(x, 4, 6, "water[level=0]")                  # sources under the pen; z7..9 fill with flowing water
+        d.clear(x, 4, 7, x, 4, 9)
+        d.set(x, 4, 10, "rail[shape=east_west,waterlogged=false]")   # dry kill row: the water stops here
+        d.set(x, 2, 10, hopper("west"))                   # under the mud of the dry row
+        d.set(x, 5, 8, trapdoor)                          # open trapdoors: calves drop through
+        d.set(x, 6, 8, AIR)                               # the slot (1 high)
+        d.set(x, 5, 9, GRASS)                             # bait strip, also the channel ceiling
+        d.set(x, 6, 9, AIR)
+        d.set(x, 7, 8, "polished_andesite")
+        d.set(x, 7, 9, "polished_andesite")
     for x in range(3, 16):
-        d.set(x, 6, 8, "polished_andesite")
-        d.set(x, 6, 9, "polished_andesite")
-        d.set(x, 7, 8, slab("polished_andesite"))
-        d.set(x, 7, 9, slab("polished_andesite"))
-        d.set(x, 7, 10, slab("polished_andesite"))
-    for x in range(4, 15):
-        d.set(x, 2, 10, AIR)
-        d.set(x, 3, 10, AIR)
-    for x in range(5, 14):
-        d.set(x, 2, 9, hopper("west"))
-    for c in stalls:
-        d.set(c, 4, 8, hopper("south"))                   # alcove floor: hoppers (calves stand in the bowl)
-        d.set(c, 4, 9, hopper("down"))
-        d.set(c, 3, 9, hopper("down"))
-        d.clear(c, 5, 8, c, 5, 9)                         # the alcove (1 high, 2 deep)
-    d.set(4, 2, 9, chest("south"))
-    d.tag(4, 2, 9, "farm_output")
-    d.set(4, 3, 9, AIR)
-    d.set(5, 2, 11, "smoker[facing=north,lit=false]")
-    # deck + stairs up to the pen gate
-    for x in range(3, 15):
-        d.set(x, 4, 3, "spruce_planks")
-    d.set(15, 3, 3, stair("spruce", "west"))
+        d.set(x, 4, 11, logb("x"))                        # beam over the aisle, closes the dry row
+        for z in (8, 9, 10):
+            d.set(x, 8, z, slab("polished_andesite"))
+    d.set(3, 2, 10, hopper("south"))
+    d.set(3, 2, 11, chest("south"))
+    d.tag(3, 2, 11, "farm_output")
+    d.set(4, 2, 11, "smoker[facing=south,lit=false]")
+    # deck + stairs up to the pen gate (east end, from the back aisle)
+    for x in range(3, 14):
+        d.set(x, 5, 3, "spruce_planks")
+    d.fill(14, 2, 3, 14, 3, 3, "spruce_planks")
+    d.set(14, 4, 3, stair("spruce", "west"))
     d.set(15, 2, 3, "spruce_planks")
+    d.set(15, 3, 3, stair("spruce", "west"))
     d.set(16, 2, 3, stair("spruce", "west"))
-    lantern(d, 3, 5, 3, hanging=False)
+    lantern(d, 3, 6, 3, hanging=False)
     # aisle furniture and light
     d.set(16, 2, 12, "hay_block[axis=y]")
     d.set(16, 3, 12, "hay_block[axis=y]")
     d.set(15, 2, 12, "barrel[facing=up,open=false]")
-    d.set(2, 2, 12, chest("east"))
-    d.set(2, 2, 11, "crafting_table")
+    d.set(2, 2, 12, "crafting_table")
     for x in (5, 13):
         for z in range(Z1 + 1, Z2):
             d.set(x, top, z, logb("z"))
-    for (x, z) in ((5, 6), (13, 6), (9, 12), (9, 6)):
+    for (x, z) in ((5, 12), (13, 12)):
         lantern(d, x, top - 1, z)
+    for x in (3, 15):
+        lantern(d, x, 7, 6, hanging=False)               # on the pen fence posts
     approach(d, cx, Z1, [
         ["COW BREEDER", "You breed, it", "harvests. Makes", "beef, leather"],
         ["BRING:", "2+ cows", "wheat", "(fuel: smoker)"],
         ["SETUP:", "1. Lead cows up", "the back stairs", "into the pen"],
-        ["2. Feed them", "wheat. Calves", "crawl into the", "low stalls"],
+        ["2. Feed them", "wheat. Calves", "drop through", "the trapdoors"],
         ["OUTPUT:", "Chest in the", "back aisle", "(west end)"]])
     label(d, 16, 4, 3, "south", ["COWS: up these", "stairs, in at", "the pen gate.", "Breed: wheat"])
-    label(d, 4, 3, 9, "south", ["OUTPUT: raw", "beef, leather", "(smoker beside", "it: cook beef)"])
+    label(d, cx, 7, 7, "north", ["CALF TRAP: keep", "the trapdoors", "OPEN. Calves", "drop, grow, die"])
+    label(d, 3, 3, 11, "south", ["OUTPUT: raw", "beef, leather", "(smoker beside", "it: cook beef)"])
     guide(d, 7, 2, 12, "north", "Cow Breeder Guide", [
-        "COW BREEDER\n\nSemi-automatic: YOU breed the cows with wheat, the stalls do the rest. Makes "
+        "COW BREEDER\n\nSemi-automatic: YOU breed the cows with wheat, the calf trap does the rest. Makes "
         "raw beef and leather (cook the beef in the smoker by the chest).",
         "BRING\n- 2 or more cows (lead them)\n- wheat to breed them\n- fuel for the smoker\n\nNo carts "
         "or tools needed.",
         "SETUP\n1. Walk round to the back aisle and up the stairs on the east side to the deck.\n2. "
         "Lead the cows through the pen gate.\n3. Feed two cows wheat: a calf is born. Repeat every "
         "5 minutes.",
-        "HOW IT WORKS\nThe pen has 4 low alcoves (1 block high) on its back side. Calves wander in, "
-        "adults don't fit. When a calf grows up inside, it has no room and dies. The drops fall into "
-        "the hoppers below and run to the chest.",
-        "TIPS\n- Keep 2 adults in the pen to breed.\n- Don't put a lava blade in here: the drops "
-        "would burn.\n- Calves need 20 min to grow up; the chunk must stay loaded."])
-    # the test puts a grown cow into each alcove (as if a calf had grown up there)
-    d.farm_test(expect={"minecraft:beef": 5, "minecraft:leather": 1}, ticks=1500,
-                spawns=[("minecraft:cow", c, 5, 9, 1) for c in stalls] + [("minecraft:cow", 7, 5, 6, 2)])
+        "HOW IT WORKS\nThe pen's back side is a low slot (1 block high) floored with open trapdoors. "
+        "Calves walk in, take the trapdoors for floor and drop into a shallow water channel. Adults "
+        "don't fit in the slot.",
+        "The water pushes the calves back into low cells on a mud floor. When a calf grows up there it "
+        "has no room and dies. The drops go into the hoppers under the mud and on to the chest.",
+        "TIPS\n- Keep 2 adults in the pen to breed.\n- Keep the trapdoors open.\n- No lava blade: the "
+        "drops would burn.\n- Calves need 20 min to grow up; the chunk must stay loaded."])
+    # realistic test: newborn calves in the pen (they must find the trap themselves) and the 2 breeders
+    calves = [(5, 6, 5), (7, 6, 7), (9, 6, 6), (11, 6, 5), (13, 6, 7), (6, 6, 6)]
+    d.farm_test(expect={"minecraft:beef": 3, "minecraft:leather": 1}, ticks=30000,
+                spawns=[("minecraft:cow", x, y, z, 1, True) for (x, y, z) in calves]
+                + [("minecraft:cow", 8, 6, 5, 1), ("minecraft:cow", 10, 6, 7, 1)],
+                entities=[("minecraft:cow", 2)])
     return d
 
 

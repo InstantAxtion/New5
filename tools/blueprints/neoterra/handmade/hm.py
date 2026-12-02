@@ -681,7 +681,8 @@ class Design:
                    (containers tagged with d.tag(x, y, z, "farm_output")) after `ticks` game ticks;
         inputs   : {(x, y, z): [("minecraft:bone_meal", 64), ...]} items put into containers / dispensers first
                    (what a player would load: fuel, bone meal, seeds, buckets...);
-        spawns   : [("minecraft:cow", x, y, z, count), ...] mobs / animals / villagers the player brings in
+        spawns   : [("minecraft:cow", x, y, z, count[, baby]), ...] mobs / animals / villagers the player brings in
+                   (optional 6th value True: spawn babies, Age -24000);
                    (mob farms: mobs put on the spawning floor, as if they had spawned there);
         mine     : [(x, y, z, "minecraft:cobblestone", n), ...] the test plays the player mining a generator: every 40
                    ticks, if that block is there it is broken; passes when it was broken at least n times
@@ -842,7 +843,7 @@ class Design:
                 outs = [f"{x - hx},{y - hy},{z - hz}" for (x, y, z), ns in self.tags.items() if "farm_output" in ns]
                 bp.farm_test = dict(expect=farm["expect"], ticks=farm["ticks"], outputs=outs,
                                     inputs={rel(k): v for k, v in farm["inputs"].items()},
-                                    spawns=[[s[0], s[1] - hx, s[2] - hy, s[3] - hz, s[4]] for s in farm["spawns"]],
+                                    spawns=[[s[0], s[1] - hx, s[2] - hy, s[3] - hz, s[4]] + list(s[5:]) for s in farm["spawns"]],
                                     mine=[[m[0] - hx, m[1] - hy, m[2] - hz, m[3], m[4]] for m in farm["mine"]],
                                     blocks=[[b[0] - hx, b[1] - hy, b[2] - hz, b[3]] for b in farm["blocks"]],
                                     blocks_min=farm["blocks_min"] if farm["blocks_min"] is not None else len(farm["blocks"]),
