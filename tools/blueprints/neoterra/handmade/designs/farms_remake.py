@@ -262,7 +262,7 @@ def autokitchen(pack, rel, L):
         "BRING\n\nRaw food: beef, pork, mutton, chicken, rabbit, cod, salmon, potatoes, kelp.\n\nFuel: coal "
         "or charcoal (1 coal = 8 items in a smoker).",
         "SETUP\n\n1. Climb the steps on the right of the door to the landing.\n2. Raw food into the top chest."
-        "\n3. Fuel into the chest just behind it.\n4. Take the food from the chest at the left end of the line.",
+        "\n3. Fuel into the chest behind it.\n4. Food comes out in the chest at the left end.",
         "HOW IT WORKS\n\nHoppers carry the food along the top of the smokers and drop it in; a second hopper "
         "line feeds fuel from behind. Hoppers under the smokers pull the cooked food out into the output chest.",
         "TIPS\n\n- No fuel in the food chest: it would block the smokers' food slots.\n- Only food a smoker "
@@ -285,7 +285,7 @@ def smeltery(pack, rel, L):
                ["1. Up the steps", "(right side)", "2. Ore, sand in", "the top chest"],
                ["3. Fuel in the", "chest behind", "it (coal,", "charcoal...)"],
                ["OUTPUT: chest", "at the end of", "the furnaces", "(left side)"]],
-        "furnace[facing=north,lit=false]", True, x0=3, extra_w=-1, food="ore, sand", made="ingots, glass")
+        "furnace[facing=north,lit=false]", True, x0=3, extra_w=-1, food="ore, sand", made="ingots/glass")
     d.set(X1 + 1, 2, 3, "anvil[facing=west]")
     d.guide_book(9, 2, 3, "west", "Smeltery", [
         "SMELTERY\n\nSmelts in 8 furnaces at once, automatically: raw iron, gold and copper, sand, cobble, "
@@ -488,9 +488,10 @@ def cactusfarm(pack, rel, L):
     label(d, 6, 3, 4, "north", ["OUTPUT", "cactus chest", "below"])
     d.guide_book(4, 2, 3, "south", "Cactus Farm", [
         "CACTUS FARM\n\nMakes: cactus, fully automatic. 24 cacti on two floors over a water stream.\n\nRate: "
-        "about 80 cactus an hour while you are nearby.\n\nSmelt cactus into green dye.",
-        "BRING\n\nNothing. The colony builder plants the cacti and places the water.\n\nSETUP\n1. Let the "
-        "builder finish.\n2. Check the water flows from the back of the hall to the hoppers at the front.",
+        "about 80 an hour while you are nearby.\n\nSmelt cactus into green dye.",
+        "BRING\n\nNothing. The colony builder plants the cacti and places the water.",
+        "SETUP\n\n1. Let the builder finish.\n2. Check the water flows from the back of the hall to the hoppers "
+        "at the front.\n3. Wait: cactus collects in the chest under the OUTPUT sign.",
         "HOW IT WORKS\n\nEach cactus stands on sand on a fence post. When it grows a 2nd block, that block "
         "touches a fence beside it and breaks. The item falls into the stream, which carries it to the hoppers "
         "and the chest.",

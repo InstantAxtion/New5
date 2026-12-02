@@ -631,9 +631,9 @@ def seapickle(pack, rel, L):
         "SEA PICKLE FARM\n\nAutomatic while it has bone meal. A mother pickle on live coral is bone-mealed "
         "over and over; new pickles grow on the coral beside it and are cut off. Uses ~30 bone meal a minute."
         "\n\nBring: bone meal.",
-        "SETUP\n1. When the builder is done, check the tank: the pickle row must be water and the coral blocks "
-        "under it must be live (bright blue). Refill missing water with a bucket.\n2. Put bone meal in the "
-        "dispenser behind the gap in the tank front.",
+        "SETUP\n1. Check the tank: the pickle row must be water and the coral under it live (bright blue). "
+        "Refill missing water with a bucket.\n2. Put bone meal in the dispenser behind the gap in the tank "
+        "front.",
         "That's all: a built-in clock fires the dispenser and the pistons every 2 seconds. To stop it, take the "
         "bone meal out.",
         "HOW IT WORKS\nBone meal on a pickle that sits on coral grows new pickles on the coral blocks next to "
@@ -741,9 +741,8 @@ def dripstonefarm(pack, rel, L):
         "few seconds; they break it.",
         "The piece falls onto the mud and the hopper under it takes it. Both hopper rows run to the OUTPUT "
         "barrel at the east end of the machine.",
-        "TIPS\n- Never break the dripstone that hangs from the blocks under the water - it is the seed.\n- "
-        "The water must be source blocks, not flowing water.\n- Pointed dripstone works as a trap and "
-        "fills cauldrons under water or lava."])
+        "TIPS\n- Never break the dripstone that hangs under the water trays - it is the seed.\n- The water "
+        "must be source blocks, not flowing water.\n- Empty the barrel now and then."])
     d.farm_test(expect={"minecraft:pointed_dripstone": 12}, ticks=18000)
     return d
 
@@ -771,7 +770,7 @@ def mushroomfarm(pack, rel, L):
     the dispensers. So the floor is dry ~90 % of the time and flushed every 24 s."""
     d = Design(pack, rel, size=(15, 17, 18), gy=1, paving="grass_block")
     X1, Z1, X2, Z2, top = 1, 2, 13, 16, 8
-    shell(d, X1, Z1, X2, Z2, top, windows=[(3, Z1), (4, Z1), (9, Z1), (10, Z1), (X2, 6), (X2, 12),
+    shell(d, X1, Z1, X2, Z2, top, windows=[(9, Z1), (10, Z1), (X2, 6), (X2, 12),
                                            (4, Z2), (7, Z2), (10, Z2)])
     d.fill(2, 5, 3, 12, 5, 15, PLANK)                          # ceiling = attic floor (deck for the timer)
     for x in range(3, 10):                                     # chamber
@@ -829,7 +828,30 @@ def mushroomfarm(pack, rel, L):
     for x, z in ((2, 3), (11, 6), (11, 11), (6, 15), (2, 12)):
         lantern(d, x, 4, z)
     roof(d, X1, Z1, X2, Z2, top + 1, axis="z")
-    entrance(d, 6, Z1, ["Mushrooms", "Bring: 2 water", "buckets, 60 cobble", "(attic timer)"])
+    entrance(d, 6, Z1, [
+        ["MUSHROOM FARM", "Automatic", "Makes: brown +", "red mushrooms"],
+        ["BRING:", "2 water buckets", "60 cobblestone", ""],
+        ["SETUP:", "1. 1 water", "bucket in each", "wall dispenser"],
+        ["2. Up the", "ladder (back", "right): 60", "cobble in timer"],
+        ["OUTPUT:", "barrel in the", "floor, back", "aisle"]])
+    label(d, 2, 4, 9, "north", ["WATER: 1 bucket", "in each of the", "2 dispensers", "(chamber wall)"], hanging=True)
+    label(d, *[a - b for a, b in zip(hc["A"], (1, 0, 0))], "west",
+          ["TIMER: put 60", "cobblestone in", "this hopper", "to start"])
+    label(d, 9, 4, 15, "east", ["OUTPUT", "barrel in the", "floor below"], hanging=True)
+    guide(d, 12, 2, 5, "west", "Mushroom Farm", [
+        "MUSHROOM FARM\n\n8 mother mushrooms spread over a dark mud floor; a water flush every 24 s washes "
+        "the young ones into hoppers. Automatic but slow: a dozen an hour.\n\nBring: 2 water buckets, "
+        "60 cobblestone.",
+        "SETUP\n1. Put 1 water bucket in each of the 2 dispensers in the chamber wall (west aisle).\n2. Climb "
+        "the ladder in the back right corner to the attic. Put 60 cobblestone into the timer hopper (sign "
+        "TIMER) - this starts the clock.",
+        "HOW IT WORKS\nIn the dark, a mushroom spreads to free spots nearby while fewer than 5 of its kind are "
+        "close. The mothers stand on podzol islands; the young ones grow on the mud.",
+        "The timer pulses every 24 s: the dispensers put their water on the floor, it breaks the young "
+        "mushrooms, and a few seconds later the water is picked up again. The drops land on the mud, the "
+        "hoppers under it take them to the OUTPUT barrel.",
+        "TIPS\n- Keep the chamber DARK: no torches (light 13+ stops spreading).\n- Don't break the mothers "
+        "on the podzol.\n- The cobble just moves between the 2 timer hoppers, it is not used up."])
     d.farm_test(expect={"minecraft:brown_mushroom": 2, "minecraft:red_mushroom": 2},
                 inputs={(3, 3, 7): [("minecraft:water_bucket", 1)], (3, 3, 11): [("minecraft:water_bucket", 1)],
                         hc["A"]: [("minecraft:cobblestone", 60)]},
@@ -850,7 +872,7 @@ def glowlichen(pack, rel, L):
     the dust line (4..12, 4, 10) on the back blocks powers them every 36 gt."""
     d = Design(pack, rel, size=(16, 15, 16), gy=1, paving="grass_block")
     X1, Z1, X2, Z2, top = 1, 2, 14, 14, 6
-    shell(d, X1, Z1, X2, Z2, top, windows=[(3, Z1), (4, Z1), (10, Z1), (11, Z1), (X1, 5), (X2, 5), (X2, 11),
+    shell(d, X1, Z1, X2, Z2, top, windows=[(10, Z1), (11, Z1), (X1, 5), (X2, 5), (X2, 11),
                                            (5, Z2), (9, Z2)])
     d.fill(4, 2, 9, 12, 5, 9, SB)                              # the lichen wall
     d.fill(4, 2, 10, 12, 3, 10, SB)                            # back blocks
@@ -872,7 +894,26 @@ def glowlichen(pack, rel, L):
     for x, z in ((3, 4), (8, 4), (13, 7), (8, 12), (13, 12)):
         lantern(d, x, top - 1, z)
     roof(d, X1, Z1, X2, Z2, top + 1, axis="x")
-    entrance(d, 8, Z1, ["Glow Lichen", "Bring: bone", "meal; harvest", "with shears"])
+    entrance(d, 8, Z1, [
+        ["GLOW LICHEN", "Grows by itself", "you harvest", "with shears"],
+        ["BRING:", "bone meal,", "shears", ""],
+        ["SETUP:", "1. Bone meal in", "the 4 wall", "dispensers"],
+        ["2. Harvest: use", "shears on the", "wall. Leave the", "lichen on them"],
+        ["OUTPUT:", "by hand - keep", "it in the", "barrel inside"]])
+    label(d, 8, 5, 8, "north", ["BONE MEAL in", "the 4", "dispensers in", "this wall"])
+    label(d, 13, 3, 4, "west", ["STORAGE", "sheared lichen", "and bone meal"])
+    guide(d, 10, 2, 3, "south", "Glow Lichen Farm", [
+        "GLOW LICHEN FARM\n\nThe growing is automatic, the harvest is yours: glow lichen only drops itself "
+        "when cut with SHEARS, and no machine can use shears on blocks.\n\nBring: bone meal, shears.",
+        "SETUP\nThe 4 dispensers sit in the lichen wall, each with a lichen on its face. To fill one: shear "
+        "the lichen on it, put bone meal in, then place a glow lichen back on its face (the seed).",
+        "HOW IT WORKS\nA clock fires the dispensers every ~2 seconds. Bone meal makes the lichen in front of "
+        "each dispenser spread to the wall and floor next to it. When there is no room left, no bone meal is "
+        "used.",
+        "HARVEST\nUse shears on the lichen round the dispensers. Leave the lichen ON the 4 dispensers: without "
+        "it they have nothing to bone-meal. Breaking lichen without shears drops nothing.",
+        "TIPS\n- No light needed: glow lichen glows by itself (light 7).\n- Lichen is a light source you can "
+        "put on any wall or ceiling.\n- Keep spare lichen and bone meal in the barrel by the door."])
     blocks = sorted({(x + dx, 3, 8) for x in disp for dx in (-1, 1)} | {(x, y, 8) for x in disp for y in (2, 4)})
     d.farm_test(expect={}, inputs={(x, 3, 9): [("minecraft:bone_meal", 32)] for x in disp},
                 blocks=[(x, y, z, "minecraft:glow_lichen") for (x, y, z) in blocks], blocks_min=10, ticks=4000)
@@ -981,7 +1022,35 @@ def chorusfarm(pack, rel, L):
         lantern(d, x, 14, 13)
     d.gable(X1, Z1, X2, Z2, top + 1, axis="x", stairs="purpur_stairs", ridge="purpur_slab", end="purpur_block",
             overhang=0)
-    entrance(d, 13, Z1, ["Chorus Farm", "Bring: chorus", "flowers, 3 hopper", "carts, 256 cobble"], cx=10)
+    entrance(d, 13, Z1, [
+        ["CHORUS FARM", "Semi-automatic", "Makes: chorus", "fruit. THE END"],
+        ["BRING: 3 chorus", "flowers, 3", "hopper carts,", "256 cobble"],
+        ["SETUP: 1. Cart", "on the rail", "under each end", "stone pad"],
+        ["2. Plant the", "flowers. 3. Put", "cobble in the", "timer to cut"],
+        ["OUTPUT:", "barrels in the", "floor, west +", "east ends"]], cx=10)
+    tx, ty, tz = hc["A"]
+    label(d, tx - 1, ty, tz, "west", ["TIMER: put 256", "cobblestone in", "this hopper to", "start cutting"])
+    for cx in pads:
+        label(d, cx, 6, 9, "north", ["REPLANT: put a", "chorus flower", "on the end", "stone inside"])
+    label(d, 2, 3, 9, "east", ["OUTPUT", "chorus fruit", "in the barrel", "in the floor"])
+    label(d, 18, 3, 9, "west", ["OUTPUT", "chorus fruit", "in the barrel", "in the floor"])
+    guide(d, 12, 2, 3, "south", "Chorus Farm", [
+        "CHORUS FARM\nSemi-automatic, for the End. 3 chorus plants grow in glass shafts; a timer cuts "
+        "their base and they fall apart into fruit. You replant.\n\nBring: 3 chorus flowers, 3 hopper "
+        "minecarts, 256 cobblestone.",
+        "SETUP\n1. In each shaft, break the end stone pad, put a hopper minecart on the rail under it, put the "
+        "end stone back.\n2. Plant a chorus flower on each end stone pad.\n3. Let the plants grow tall.",
+        "4. Put 256 cobblestone in the timer hopper (sign TIMER, in the hall): it cuts all 3 plants about every "
+        "1.7 minutes.\nThe timer stops when you take the cobble out of its 2 hoppers.",
+        "HOW IT WORKS\nThe piston beside each base breaks the bottom block; the rest of the plant breaks and "
+        "drops fruit. It falls on the end stone (the hopper cart pulls it through) or the mud ring (hoppers "
+        "under it) and runs to the OUTPUT barrels.",
+        "REPLANT\nA chorus flower cut by a piston drops nothing, and no machine can plant chorus. After every "
+        "cut put a new flower on each end stone pad (the plants give new flowers when you break their tops "
+        "by hand).",
+        "TIPS\n- Chorus grows slowly. For big plants keep the timer empty while they grow, then load it for "
+        "the cut.\n- A flower cut while young is lost - keep spares.\n- Cook chorus fruit into popped chorus "
+        "for purpur blocks."])
     d.farm_test(expect={"minecraft:chorus_fruit": 6},
                 inputs={hc["A"]: [("minecraft:cobblestone", 256)]},
                 spawns=[("minecraft:hopper_minecart", cx, 2, cz, 1) for cx in pads], ticks=2500, dimension="end")

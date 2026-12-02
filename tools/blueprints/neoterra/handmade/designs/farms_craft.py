@@ -286,7 +286,7 @@ def compactor(pack, rel, L):
         d.set(a + 2, 3, 8, "glass")
         label(d, a, 3, 5, "north", [f"INPUT: {metal.upper()}", "nuggets in the", "chest above", "(9 = 1 ingot)"])
         label(d, a + 3, 3, 5, "north", ["NEVER lock a", "crafter slot!", "9 filled =", "auto craft"])
-        label(d, a + 5, 3, 10, "south", ["<- OUTPUT:", f"{metal} blocks:", "low barrel", "ingots: hi chest"])
+        label(d, a + 5, 3, 10, "south", ["<- OUTPUT:", f"{metal} blocks:", "low barrel", "ingot: hi chest"])
     # back aisle z = 10..11, reached along the middle corridor (x 8..9)
     label(d, 9, 3, 11, "north", ["BACK AISLE", "barrels: blocks", "high chests:", "spare ingots in"])
     d.set(9, 2, 11, "crafting_table")
@@ -386,7 +386,7 @@ def itemsorter(pack, rel, L):
     approach(d, cx, Z1, [["ITEM SORTER", "Automatic", "Sorts 5 items", "+ overflow"],
                          ["BRING: items", "to sort. Setup:", "41 of each +", "20 named sticks"],
                          ["1. Each filter", "hopper: 41 of", "its item in", "slot 1"],
-                         ["2. Slots 2-5:", "1 renamed", "stick each", "3. Fill top chest"],
+                         ["2. Slots 2-5:", "1 named stick", "each. 3. Fill", "the top chest"],
                          ["OUTPUT: sorted", "chests below", "the signs. The", "rest: far left"]])
     label(d, 1, 4, 3, "east", ["INPUT: steps", "up to the top", "chest: put the", "mixed items in"])
     label(d, 16, 4, 5, "north", ["<- OVERFLOW", "chest: all", "other items"])

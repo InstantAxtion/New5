@@ -518,9 +518,9 @@ def icefarm(pack, rel, L):
     label(d, 7, 3, Z2 + 1, "south", ["Hole in a pond?", "Fill it with a", "water bucket", "from the well"])
     d.guide_book(5, 2, 3, "south", "Ice Pond", [
         "ICE POND\n\nMakes: ice. Two ponds of water behind the house freeze over in cold weather.\n\n"
-        "Player-run: you mine the ice yourself.\n\nRate: depends on the biome - the colder, the faster.",
+        "Player-run: you mine the ice.\n\nRate: the colder the biome, the faster.",
         "BRING\n\nA Silk Touch pickaxe: ice mined without it turns back into water.\n\nA water bucket to "
-        "refill holes.\n\nBuild it ONLY in a snowy biome (snowy plains, snowy taiga, ice spikes...).",
+        "refill holes.\n\nONLY in a snowy biome (snowy plains, snowy taiga...).",
         "SETUP\n\n1. Let the colony builder finish: it places the water in both ponds and the well. Check "
         "the ponds are full.\n2. Wait for the frost.\n3. Mine the ice from the walkway between the ponds.",
         "HOW IT WORKS\n\nIn a cold biome still water open to the sky freezes into ice. The yard is lit only by "
