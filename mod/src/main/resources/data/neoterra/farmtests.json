@@ -1065,20 +1065,19 @@
    "expect": {
     "minecraft:chorus_fruit": 6
    },
-   "inputs": {
-    "-4,2,4": [
-     [
-      "minecraft:cobblestone",
-      256
-     ]
-    ]
-   },
+   "inputs": {},
    "mine": [],
    "outputs": [
     "-8,0,9",
     "8,0,9"
    ],
-   "presses": [],
+   "presses": [
+    [
+     -2,
+     2,
+     6
+    ]
+   ],
    "spawns": [
     [
      "minecraft:hopper_minecart",

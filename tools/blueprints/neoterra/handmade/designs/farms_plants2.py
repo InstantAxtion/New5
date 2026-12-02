@@ -923,15 +923,16 @@ def glowlichen(pack, rel, L):
 # ================================================================================================ chorus
 @design("chorusfarm")
 def chorusfarm(pack, rel, L):
-    """Chorus fruit farm for the End: three chorus plants grow in glass shafts, a timer breaks them, hoppers collect.
+    """Chorus fruit farm for the End: three chorus plants grow in glass shafts, a button cuts them, hoppers collect.
 
     Per shaft (centre cx = 4 / 10 / 16, z13; interior 5x5, glass up to y14): the chorus flower grows on the END STONE
     (cx,3,13). In a 5x5 shaft the plant stays inside the middle 3x3 columns (a branch needs all its other neighbours
     empty). Its fruit falls onto the end stone (a HOPPER MINECART on the rail under it pulls it through) or onto the
     mud ring round it (hoppers under the mud). Piston (cx+1,4,13) facing west next to the base; the observer under
-    it (cx+1,3,13, facing down) watches the dust (cx+1,2,13) of the timer line in the cellar.
-    Timer: sticky-piston hopper clock in the hall (256 items, half period 2048 gt = 1 min 42 s); its output pulse runs down
-    into the cellar line, every pad observer pulses, the pistons break the base block and the whole plant falls
+    it (cx+1,3,13, facing down) watches the dust (cx+1,2,13) of the harvest line in the cellar.
+    Harvest button (8,3,6) in the hall, on the post block (8,3,7): the post is strongly powered, the dust under it
+    (8,2,7) runs down into the cellar line; every pad observer pulses (on the line's rising and falling edge - the
+    second stroke finds nothing left), the pistons break the base block and the whole plant falls
     apart (chorus plants that lose their support break on the next tick and drop 0-1 chorus fruit each). The chorus flower drops nothing
     when broken by a piston (its loot needs an entity) - REPLANT a chorus flower on each end stone after a harvest:
     chorus cannot be replanted by any vanilla machine, so this farm is semi-automatic.
@@ -988,9 +989,12 @@ def chorusfarm(pack, rel, L):
     d.set(9, 2, 15, rep("west", 1))
     for cx in pads:
         d.set(cx + 2, 2, cz + 2, dust(n="side", e="side" if cx + 2 < 18 else "none", w="side"))
-    # hall: timer (hopper clock at y2) and the branch down into the cellar
-    hc = latch_clock(d, 6, 3, 4, rot=1, sup="end_stone_bricks")   # hoppers y3, latch y2; output ends at (8,3,6)
-    d.set(8, 2, 7, dust(n="up", w="side"))
+    # hall: harvest button on a post, the branch down into the cellar (no timer: the player cuts when the plants
+    # are grown - a timer would cut young replanted flowers, and a flower cut by a piston is lost)
+    d.set(8, 3, 7, "end_stone_bricks")
+    d.set(8, 4, 7, "end_stone_bricks")
+    d.set(8, 3, 6, "stone_button[face=wall,facing=north,powered=false]")
+    d.set(8, 2, 7, DEW)
     d.set(7, 2, 7, DEW)
     d.set(6, 2, 7, dust(e="side", s="side"))
     for z in (8, 9, 10):
@@ -1024,34 +1028,33 @@ def chorusfarm(pack, rel, L):
             overhang=0)
     entrance(d, 13, Z1, [
         ["CHORUS FARM", "Semi-automatic", "Makes: chorus", "fruit. THE END"],
-        ["BRING: 3 chorus", "flowers, 3", "hopper carts,", "256 cobble"],
+        ["BRING: 3 chorus", "flowers, 3", "hopper", "minecarts"],
         ["SETUP: 1. Cart", "on the rail", "under each end", "stone pad"],
-        ["2. Plant the", "flowers. 3. Put", "cobble in the", "timer to cut"],
+        ["2. Plant the", "flowers. 3.", "When grown,", "press button"],
         ["OUTPUT:", "barrels in the", "floor, west +", "east ends"]], cx=10)
-    tx, ty, tz = hc["A"]
-    label(d, tx - 1, ty, tz, "west", ["TIMER: put 256", "cobblestone in", "this hopper to", "start cutting"])
+    label(d, 8, 4, 6, "north", ["PRESS: harvest", "when grown", "(cuts all 3", "plants once)"])
     for cx in pads:
         label(d, cx, 6, 9, "north", ["REPLANT: put a", "chorus flower", "on the end", "stone inside"])
     label(d, 2, 3, 9, "east", ["OUTPUT", "chorus fruit", "in the barrel", "in the floor"])
     label(d, 18, 3, 9, "west", ["OUTPUT", "chorus fruit", "in the barrel", "in the floor"])
     guide(d, 12, 2, 3, "south", "Chorus Farm", [
-        "CHORUS FARM\nSemi-automatic, for the End. 3 chorus plants grow in glass shafts; a timer cuts "
-        "their base and they fall apart into fruit. You replant.\n\nBring: 3 chorus flowers, 3 hopper "
-        "minecarts, 256 cobblestone.",
+        "CHORUS FARM\nSemi-automatic, for the End. 3 chorus plants grow in glass shafts; one button press "
+        "cuts their base and they fall apart into fruit. You replant.\n\nBring: 3 chorus flowers, 3 hopper "
+        "minecarts.",
         "SETUP\n1. In each shaft, break the end stone pad, put a hopper minecart on the rail under it, put the "
         "end stone back.\n2. Plant a chorus flower on each end stone pad.\n3. Let the plants grow tall.",
-        "4. Put 256 cobblestone in the timer hopper (sign TIMER, in the hall): it cuts all 3 plants about every "
-        "1.7 minutes.\nThe timer stops when you take the cobble out of its 2 hoppers.",
+        "4. When the plants are grown (they stop growing, the flowers on top turn dark), press the button in "
+        "the hall (sign PRESS: harvest when grown). Each press cuts all 3 plants once.",
         "HOW IT WORKS\nThe piston beside each base breaks the bottom block; the rest of the plant breaks and "
         "drops fruit. It falls on the end stone (the hopper cart pulls it through) or the mud ring (hoppers "
         "under it) and runs to the OUTPUT barrels.",
         "REPLANT\nA chorus flower cut by a piston drops nothing, and no machine can plant chorus. After every "
         "cut put a new flower on each end stone pad (the plants give new flowers when you break their tops "
         "by hand).",
-        "TIPS\n- Chorus grows slowly. For big plants keep the timer empty while they grow, then load it for "
-        "the cut.\n- A flower cut while young is lost - keep spares.\n- Cook chorus fruit into popped chorus "
-        "for purpur blocks."])
+        "TIPS\n- Chorus grows slowly: wait for big plants, more fruit per press.\n- Don't press right after "
+        "replanting: a flower cut while young is lost.\n- Cook chorus fruit into popped chorus for purpur "
+        "blocks."])
     d.farm_test(expect={"minecraft:chorus_fruit": 6},
-                inputs={hc["A"]: [("minecraft:cobblestone", 256)]},
+                presses=[(8, 3, 6)],
                 spawns=[("minecraft:hopper_minecart", cx, 2, cz, 1) for cx in pads], ticks=2500, dimension="end")
     return d
