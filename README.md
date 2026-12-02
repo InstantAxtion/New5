@@ -67,6 +67,10 @@ pack's own roofs and materials.)
 table and upgrades independently. Designed per pack (glass workshop / plaster-and-timber carpentry house / timber
 barn workshop).
 
+## No sickness (1.32.0)
+Citizens never get sick: MineColonies' diseases (influenza, measles, smallpox) can't be caught, and citizens who are
+already sick in an existing world are cured. Server config `citizens.noSickness` (on by default) turns it back on.
+
 ## Stored blocks screen (1.31.0)
 The Leveling Staff and Builder's Wand menus have a **Stored blocks…** button: a list of everything the tool holds,
 with icon and count, sorted by amount or name (scroll for more). Per block type: **Take 64**, **All** (into your

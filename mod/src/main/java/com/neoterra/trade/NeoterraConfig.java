@@ -12,6 +12,7 @@ public final class NeoterraConfig
     public static final ModConfigSpec.DoubleValue  WONDER_BONUS;
     public static final ModConfigSpec.BooleanValue TRADE_POST;
     public static final ModConfigSpec.BooleanValue FREE_HUTS;
+    public static final ModConfigSpec.BooleanValue NO_SICKNESS;
 
     static
     {
@@ -28,6 +29,10 @@ public final class NeoterraConfig
         FREE_HUTS = b.comment("Place any MineColonies building (huts, monuments, ...) with the build tool without having its hut block in",
             "your inventory. The build tool lists every building of a style pack.").define("freeHutPlacement", true);
         b.pop();
+        b.push("citizens");
+        NO_SICKNESS = b.comment("Citizens never get sick (no influenza, measles, smallpox...); citizens who are already sick are cured.")
+            .define("noSickness", true);
+        b.pop();
         b.push("wonders");
         WONDER_BONUS = b.comment("Strength of Grand Project (wonder) bonuses. 1.0 = default, 0 = off, 2.0 = double.").defineInRange("wonderBonus", 1.0, 0.0, 5.0);
         b.pop();
@@ -39,6 +44,11 @@ public final class NeoterraConfig
     static double get(final ModConfigSpec.DoubleValue v, final double fallback)
     {
         return SPEC.isLoaded() ? v.get() : fallback;
+    }
+
+    public static boolean noSickness()
+    {
+        return get(NO_SICKNESS, true);
     }
 
     public static boolean freeHuts()

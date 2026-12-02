@@ -227,7 +227,7 @@ final class SelfTest
                     finish(level, false);
                     return;
                 }
-                finish(level, checkBlueprints(level) & checkResearch() & checkFreeFastResearch() & checkFreePlacement(level) & checkEntities(level) & checkFlatten(level) & checkWand(level) & checkWandBig(level) & checkStore(level));
+                finish(level, checkBlueprints(level) & checkResearch() & checkFreeFastResearch() & checkFreePlacement(level) & checkEntities(level) & checkFlatten(level) & checkWand(level) & checkWandBig(level) & checkStore(level) & checkNoSickness());
             }
             default -> { }
         }
@@ -556,6 +556,25 @@ final class SelfTest
         log("stored blocks: take 64 dirt -> %d in inventory, %d stored | discard cobble %s | auto-discard gravel %s, gravel skipped %s, off again %s | discard all -> %d left",
             dirtInv, dirtStore, cobbleGone, gravelVoided, gravelSkipped, toggledOff, left);
         return dirtInv == 64 && dirtStore == 36 && cobbleGone && gravelVoided && gravelSkipped && toggledOff && left == 0;
+    }
+
+    /** No sickness: a citizen can't be given any of MineColonies' diseases, and its disease ticks do nothing. */
+    private boolean checkNoSickness()
+    {
+        final var citizen = a.getCitizenManager().createAndRegisterCivilianData();
+        final var handler = citizen.getCitizenDiseaseHandler();
+        final var diseases = com.minecolonies.core.datalistener.DiseasesListener.getDiseases();
+        int refused = 0;
+        for (final var d : diseases)
+        {
+            refused += handler.setDisease(d) ? 0 : 1;
+        }
+        for (int i = 0; i < 2000; i++)
+        {
+            handler.update(20);
+        }
+        log("no sickness: %d of %d diseases refused, citizen sick: %s", refused, diseases.size(), handler.isSick());
+        return !diseases.isEmpty() && refused == diseases.size() && !handler.isSick();
     }
 
     /** Item frames and armour stands in the player house survive loading through Structurize. */

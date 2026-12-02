@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "com.neoterra.trade.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["SurvivalHandlerMixin"],
+  "mixins": ["SurvivalHandlerMixin", "CitizenDiseaseMixin"],
   "client": ["HutRequirementsMixin"],
   "injectors": {"defaultRequire": 1}
 }
