@@ -1,0 +1,178 @@
+{
+ "farms": {
+  "decorations/craftfarms/storagehub.blueprint": {
+   "blocks": [],
+   "blocks_min": 0,
+   "dimension": null,
+   "entities": [],
+   "expect": {
+    "minecraft:beetroot": 40,
+    "minecraft:bone": 30,
+    "minecraft:carrot": 40,
+    "minecraft:cobblestone": 60,
+    "minecraft:egg": 12,
+    "minecraft:potato": 40,
+    "minecraft:string": 30,
+    "minecraft:wheat": 40
+   },
+   "inputs": {
+    "-10,2,8": [
+     [
+      "minecraft:carrot",
+      12
+     ],
+     [
+      "minecraft:wheat",
+      12
+     ],
+     [
+      "minecraft:beetroot",
+      12
+     ],
+     [
+      "minecraft:potato",
+      12
+     ]
+    ],
+    "-2,3,8": [
+     [
+      "minecraft:carrot",
+      41
+     ],
+     [
+      "minecraft:stick",
+      1
+     ],
+     [
+      "minecraft:stick",
+      1
+     ],
+     [
+      "minecraft:stick",
+      1
+     ],
+     [
+      "minecraft:stick",
+      1
+     ]
+    ],
+    "-5,3,8": [
+     [
+      "minecraft:wheat",
+      41
+     ],
+     [
+      "minecraft:stick",
+      1
+     ],
+     [
+      "minecraft:stick",
+      1
+     ],
+     [
+      "minecraft:stick",
+      1
+     ],
+     [
+      "minecraft:stick",
+      1
+     ]
+    ],
+    "-8,2,7": [
+     [
+      "minecraft:wheat",
+      30
+     ],
+     [
+      "minecraft:bone",
+      32
+     ],
+     [
+      "minecraft:carrot",
+      30
+     ],
+     [
+      "minecraft:string",
+      32
+     ],
+     [
+      "minecraft:potato",
+      30
+     ],
+     [
+      "minecraft:egg",
+      16
+     ],
+     [
+      "minecraft:beetroot",
+      30
+     ],
+     [
+      "minecraft:cobblestone",
+      64
+     ]
+    ],
+    "1,3,8": [
+     [
+      "minecraft:potato",
+      41
+     ],
+     [
+      "minecraft:stick",
+      1
+     ],
+     [
+      "minecraft:stick",
+      1
+     ],
+     [
+      "minecraft:stick",
+      1
+     ],
+     [
+      "minecraft:stick",
+      1
+     ]
+    ],
+    "4,3,8": [
+     [
+      "minecraft:beetroot",
+      41
+     ],
+     [
+      "minecraft:stick",
+      1
+     ],
+     [
+      "minecraft:stick",
+      1
+     ],
+     [
+      "minecraft:stick",
+      1
+     ],
+     [
+      "minecraft:stick",
+      1
+     ]
+    ]
+   },
+   "mine": [],
+   "outputs": [
+    "-5,1,8",
+    "-2,1,8",
+    "1,1,8",
+    "4,1,8",
+    "8,1,5",
+    "8,1,6",
+    "8,1,7",
+    "8,1,8",
+    "8,1,4"
+   ],
+   "presses": [],
+   "spawns": [],
+   "ticks": 5000
+  }
+ },
+ "pack": "Farmworks Quark"
+}

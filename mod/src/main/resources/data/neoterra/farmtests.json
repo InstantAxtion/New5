@@ -4,6 +4,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:cooked_chicken": 2
    },
@@ -42,6 +43,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:beef": 5,
     "minecraft:leather": 1
@@ -95,6 +97,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": "nether",
+   "entities": [],
    "expect": {
     "minecraft:pearlescent_froglight": 2
    },
@@ -296,6 +299,7 @@
    ],
    "blocks_min": 27,
    "dimension": null,
+   "entities": [],
    "expect": {},
    "inputs": {},
    "mine": [],
@@ -318,6 +322,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:honeycomb": 3
    },
@@ -375,6 +380,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": "nether",
+   "entities": [],
    "expect": {
     "minecraft:gravel": 1
    },
@@ -413,6 +419,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:ink_sac": 3
    },
@@ -531,6 +538,7 @@
    ],
    "blocks_min": 12,
    "dimension": null,
+   "entities": [],
    "expect": {},
    "inputs": {},
    "mine": [],
@@ -553,6 +561,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:paper": 1
    },
@@ -609,6 +618,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:white_wool": 4
    },
@@ -707,6 +717,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:bread": 60
    },
@@ -745,6 +756,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:gold_block": 4,
     "minecraft:iron_block": 4
@@ -804,6 +816,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:coal": 20,
     "minecraft:copper_ingot": 20,
@@ -1013,6 +1026,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:iron_ingot": 80
    },
@@ -1046,6 +1060,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:bamboo": 32
    },
@@ -1062,6 +1077,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": "end",
+   "entities": [],
    "expect": {
     "minecraft:chorus_fruit": 6
    },
@@ -1107,6 +1123,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:cocoa_beans": 40
    },
@@ -1129,6 +1146,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:pointed_dripstone": 12
    },
@@ -1145,6 +1163,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:dandelion": 3
    },
@@ -1210,6 +1229,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:glow_berries": 8
    },
@@ -1342,6 +1362,7 @@
    ],
    "blocks_min": 10,
    "dimension": null,
+   "entities": [],
    "expect": {},
    "inputs": {
     "-1,2,9": [
@@ -1379,6 +1400,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:kelp": 20
    },
@@ -1395,6 +1417,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:azalea": 10,
     "minecraft:moss_carpet": 40
@@ -1455,6 +1478,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:brown_mushroom": 2,
     "minecraft:red_mushroom": 2
@@ -1491,6 +1515,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:melon_slice": 16,
     "minecraft:pumpkin": 8
@@ -1508,6 +1533,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:sea_pickle": 60
    },
@@ -1532,6 +1558,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:sugar_cane": 20
    },
@@ -1548,6 +1575,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:sweet_berries": 12
    },
@@ -1609,6 +1637,7 @@
    ],
    "blocks_min": 4,
    "dimension": null,
+   "entities": [],
    "expect": {},
    "inputs": {},
    "mine": [],
@@ -1621,6 +1650,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:carrot": 8,
     "minecraft:potato": 4
@@ -1646,6 +1676,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:cooked_beef": 20,
     "minecraft:cooked_porkchop": 12
@@ -1680,6 +1711,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:bone_meal": 10
    },
@@ -1703,6 +1735,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:egg": 6
    },
@@ -1776,6 +1809,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:iron_ingot": 32
    },
@@ -1805,6 +1839,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:cactus": 10
    },
@@ -1876,6 +1911,7 @@
    ],
    "blocks_min": 9,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:iron_ingot": 6
    },
@@ -1921,6 +1957,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:arrow": 1,
     "minecraft:bone": 2,
@@ -2137,6 +2174,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {},
    "inputs": {},
    "mine": [
@@ -2249,6 +2287,7 @@
    ],
    "blocks_min": 9,
    "dimension": null,
+   "entities": [],
    "expect": {},
    "inputs": {},
    "mine": [
@@ -2403,6 +2442,7 @@
    ],
    "blocks_min": 16,
    "dimension": null,
+   "entities": [],
    "expect": {},
    "inputs": {},
    "mine": [],
@@ -2478,6 +2518,7 @@
    ],
    "blocks_min": 4,
    "dimension": null,
+   "entities": [],
    "expect": {},
    "inputs": {},
    "mine": [],
@@ -2553,6 +2594,7 @@
    ],
    "blocks_min": 7,
    "dimension": null,
+   "entities": [],
    "expect": {},
    "inputs": {},
    "mine": [],
@@ -2598,6 +2640,7 @@
    ],
    "blocks_min": 4,
    "dimension": null,
+   "entities": [],
    "expect": {},
    "inputs": {
     "-2,4,8": [
@@ -2706,6 +2749,7 @@
    ],
    "blocks_min": 2,
    "dimension": null,
+   "entities": [],
    "expect": {},
    "inputs": {},
    "mine": [],
@@ -2790,6 +2834,7 @@
    ],
    "blocks_min": 9,
    "dimension": null,
+   "entities": [],
    "expect": {},
    "inputs": {},
    "mine": [
@@ -2847,6 +2892,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:gunpowder": 3
    },
@@ -3005,6 +3051,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:rotten_flesh": 4
    },
@@ -3135,6 +3182,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:gold_nugget": 2,
     "minecraft:rotten_flesh": 1
@@ -3322,6 +3370,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:slime_ball": 2
    },
@@ -3397,6 +3446,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:string": 6
    },
@@ -3837,6 +3887,7 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
+   "entities": [],
    "expect": {
     "minecraft:bone": 1,
     "minecraft:rotten_flesh": 1
