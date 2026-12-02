@@ -9,7 +9,8 @@ Logos and build-menu icons, drawn per pack in its own emblem style.
 Writes
   stylepacks/<Pack>/<pack>.png                  pack logo (128 x 128, build tool pack list)
   stylepacks/<Pack>/**/icon.png, icon_disabled.png  category / sub-category icons (20 x 20)
-  mod/src/main/resources/neoterra_logo.png      logo for the game's Mods list
+  mod/src/main/resources/neoterra_logo.png      wide logo (banner)
+  mod/src/main/resources/neoterra_icon.png      square mod icon (logoFile: CurseForge / launchers / Mods list)
   docs/branding/*.png                           logo, banner, square icon and an overview sheet
 
 usage: python branding.py [<repo root>]
@@ -684,6 +685,11 @@ def main():
     big = emblem("Neoterra", 400)
     sq.alpha_composite(big)
     sq.save(out / "icon_square.png")
+    if res.exists():
+        # square icon: the logoFile in the mod's toml (launchers and the game's Mods list show it), plus icon.png
+        # at the jar root, which some launchers look for when the toml gives no usable logo
+        sq.resize((256, 256), Image.LANCZOS).save(res / "neoterra_icon.png")
+        sq.resize((256, 256), Image.LANCZOS).save(res / "icon.png")
     banner(out / "shots").convert("RGB").save(out / "banner.png")
     print(f"branding: 4 pack logos, {n} category icons (+ disabled), mod logo, banner -> {out}")
 

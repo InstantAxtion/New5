@@ -67,6 +67,10 @@ pack's own roofs and materials.)
 table and upgrades independently. Designed per pack (glass workshop / plaster-and-timber carpentry house / timber
 barn workshop).
 
+## Square mod icon (1.33.1)
+The mod's logo is now the square Neoterra icon (256 x 256) instead of the wide banner, so it fits launcher mod lists
+and the game's Mods screen.
+
 ## Farmworks Quark, farm guides and the trading hall (1.33.0)
 - **Farmworks Quark**: a new style pack with 13 farms that need the Quark mod (4.1, 1.21.1). It has its own
   storage hub plus these farms:

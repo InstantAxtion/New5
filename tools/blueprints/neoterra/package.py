@@ -28,7 +28,7 @@ modId = "{MODID}"
 version = "{VERSION}"
 displayName = "Neoterra Style Packs + Trade Post"
 authors = "New5"
-logoFile = "neoterra_logo.png"
+logoFile = "neoterra_icon.png"
 description = """
 Three hand-designed MineColonies style packs, vanilla blocks only, every building growing from a modest level-1
 hut into a whole complex by level 5:
