@@ -425,3 +425,103 @@ def autostone(pack, rel, L):
     d.farm_test(expect={"minecraft:stone": 24}, ticks=3000,
                 inputs={(x, 2, gz - 1): [("minecraft:coal", 16)] for x in range(6, 12)})
     return d
+
+
+# ================================================================================================ clay
+CLAY_MS = [6, 10, 14, 18]          # the four drying cells (x of the mud / clay block)
+
+
+def clay_cell(d, x):
+    """One mud -> clay drying cell around M = (x, 4, 8). The rod comes in from the WEST:
+        y1  hopper line (all x, facing west)          y2  pointed dripstone under R; hopper (x+1) down
+        y3  R = dripstone block (the root); E-hopper (x+1, facing down)
+        y4  P (x-2) sticky piston east | rod (x-1) east | M (x) | E (x+1) open cell over the E-hopper
+            D1 (x,4,9) dispenser facing north places MUD into M; feeder hopper (x,4,10) facing north fills D1
+        y5  N (x,5,8) NOTE BLOCK on M: its instrument follows the block below it - harp for air / mud / rod,
+            FLUTE only for clay (NoteBlock.setInstrument, re-run on every shape update from below).
+            O (x,5,7) observer facing south watches N: it pulses when N switches harp -> flute (= the mud has
+            dried) and flute -> harp (the clay is gone). Pulse -> A (x,5,6) -> repeater (x-1,5,6, delay 4: 8 gt
+            pulse) -> dust (x-2,5,6) -> (x-2,5,7) pointing into B (x-2,5,8) -> P (under B) pushes the rod into M
+            and breaks the clay. A clay -> harp pulse arrives while the piston is still out and only lengthens it;
+            retracting (M -> air) and new mud (air -> mud) leave N on harp: no pulse, so mud is never broken.
+    The drop is pushed east into E and falls into the E-hopper."""
+    d.set(x, 2, 8, "pointed_dripstone[thickness=tip,vertical_direction=down,waterlogged=false]")
+    d.set(x, 3, 8, "dripstone_block")
+    d.set(x + 1, 3, 8, hopper("down"))
+    d.set(x + 1, 2, 8, hopper("down"))
+    d.set(x - 2, 4, 8, spiston("east"))
+    d.set(x - 1, 4, 8, rod("east"))
+    d.set(x, 4, 8, AIR)
+    d.set(x + 1, 4, 8, AIR)
+    d.set(x, 4, 9, dispenser("north"))
+    d.set(x, 4, 10, hopper("north"))
+    for xx in (x - 2, x - 1, x + 1):
+        d.set(xx, 4, 9, GLASS)
+    for xx in range(x - 2, x + 2):
+        d.set(xx, 4, 7, GLASS)
+        d.set(xx, 4, 6, GLASS)
+    d.set(x, 5, 8, "note_block[instrument=harp,note=0,powered=false]")
+    d.set(x, 5, 7, observer("south"))
+    d.set(x, 5, 6, "polished_andesite")
+    d.set(x - 1, 5, 6, rep("east"))
+    d.set(x - 2, 5, 6, dust(e="side", s="side"))
+    d.set(x - 2, 5, 7, dust(n="side", s="side"))
+    d.set(x - 2, 5, 8, "polished_andesite")
+    d.set(x - 1, 5, 8, GLASS)
+    d.set(x + 1, 5, 8, GLASS)
+    d.set(x + 1, 5, 6, GLASS)
+    d.set(x - 1, 5, 7, AIR)
+    d.set(x + 1, 5, 7, AIR)
+    d.set(x, 6, 8, AIR)
+
+
+@design("autoclay")
+def autoclay(pack, rel, L):
+    """Automatic clay works: four mud -> clay drying cells (pointed dripstone under the mud) with a note-block
+    'clay detector' each (see clay_cell). The player fills the MUD chest; a hopper line (y5, z10) carries the mud to
+    the four dispensers D1, which the clock (B (2,5,9), the dust line y5 z9 on top of them, one repeater at x12)
+    fires every 84 gt: a dispenser whose cell is empty places mud, the others keep their mud (Quark's placing
+    behaviour fails quietly when the cell is taken). The dripstone turns the mud into clay (PointedDripstoneBlock:
+    17.6 % per random tick of the dripstone, about 6.5 minutes on average), the note block switches to flute, the
+    observer fires the piston, the rod breaks the clay (4 clay balls) and the balls run along the hopper line (y1)
+    into the CLAY chest. About 35 clay blocks (140 clay balls) an hour.
+
+    Why mud and not dirt + water bottles: a water bottle used on dirt comes back into the dispenser as a glass
+    bottle; dispensers pick a random slot, so after a few rounds they splash glass bottles (spat out) and leave plain
+    dirt in the cells, which never dries and would block them for good. Mud in, clay out never jams."""
+    d = Design(pack, rel, size=(23, 15, 13), gy=1, paving="grass_block")
+    X1, Z1, X2, Z2, top = 0, 2, 22, 11, 7
+    cx = 11
+    shell(d, X1, Z1, X2, Z2, top, cx, windows=[(14, Z1), (15, Z1), (16, Z1), (X2, 5)])
+    d.fill(3, 1, 6, 20, 5, 10, SB)
+    d.fill(3, 2, 6, 20, 3, 6, "polished_andesite")
+    for x in range(3, 21):
+        d.set(x, 1, 8, hopper("west"))
+    for xm in CLAY_MS:
+        clay_cell(d, xm)
+    # mud line (y5, z10) and the clock line (y5, z9)
+    for x in range(6, 21):
+        d.set(x, 5, 10, hopper("west"))
+    d.set(21, 5, 10, hopper("west"))
+    d.set(21, 6, 10, chest("north"))                 # MUD input
+    d.set(21, 4, 10, SB)
+    for x in range(3, 20):
+        d.set(x, 5, 9, DEW)
+    d.set(12, 5, 9, rep("west"))
+    d.set(20, 5, 9, "chiseled_stone_bricks")
+    torch_clock(d, 2, 5, 9)
+    # clay out: hopper line west -> (2,1,8) -> north -> chest sunk in the floor at (2,1,5)
+    for z in (8, 7, 6):
+        d.set(2, 1, z, hopper("north"))
+    output(d, 2, 1, 5, "north")
+    # landing to reach the MUD chest
+    d.set(21, 2, 6, stair("spruce", "south"))
+    d.set(21, 2, 7, SB)
+    d.set(21, 3, 7, stair("spruce", "south"))
+    d.fill(21, 2, 8, 21, 3, 9, SB)
+    d.set(21, 3, 8, "spruce_planks")
+    d.set(21, 3, 9, "spruce_planks")
+    d.hut(cx, 1, 0)
+    d.farm_test(expect={"minecraft:clay_ball": 32}, ticks=6000,
+                inputs={(21, 6, 10): [("minecraft:mud", 64)]}, blocks=[(x, 4, 8, "quark:iron_rod") for x in CLAY_MS] + [(x - 1, 4, 8, "quark:iron_rod") for x in CLAY_MS], blocks_min=0)
+    return d

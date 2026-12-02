@@ -4,7 +4,12 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
-   "entities": [],
+   "entities": [
+    [
+     "minecraft:chicken",
+     8
+    ]
+   ],
    "expect": {
     "minecraft:cooked_chicken": 1,
     "minecraft:egg": 4
@@ -26,24 +31,10 @@
    "spawns": [
     [
      "minecraft:chicken",
-     -1,
-     6,
-     9,
-     4
-    ],
-    [
-     "minecraft:chicken",
-     0,
-     6,
-     9,
-     2
-    ],
-    [
-     "minecraft:chicken",
      -3,
-     3,
+     4,
      10,
-     3
+     6
     ],
     [
      "minecraft:hopper_minecart",
@@ -59,9 +50,15 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
-   "entities": [],
+   "entities": [
+    [
+     "minecraft:cow",
+     7
+    ]
+   ],
    "expect": {
-    "minecraft:cooked_beef": 3
+    "minecraft:beef": 4,
+    "minecraft:leather": 1
    },
    "inputs": {
     "-4,7,9": [
@@ -73,7 +70,7 @@
    },
    "mine": [],
    "outputs": [
-    "4,1,7"
+    "3,1,4"
    ],
    "presses": [],
    "spawns": [
@@ -98,7 +95,12 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
-   "entities": [],
+   "entities": [
+    [
+     "minecraft:pig",
+     7
+    ]
+   ],
    "expect": {
     "minecraft:cooked_porkchop": 2
    },
@@ -112,7 +114,7 @@
    },
    "mine": [],
    "outputs": [
-    "4,1,7"
+    "4,1,9"
    ],
    "presses": [],
    "spawns": [
@@ -129,13 +131,6 @@
      6,
      9,
      3
-    ],
-    [
-     "minecraft:hopper_minecart",
-     3,
-     2,
-     6,
-     1
     ]
    ],
    "ticks": 30000
@@ -144,7 +139,12 @@
    "blocks": [],
    "blocks_min": 0,
    "dimension": null,
-   "entities": [],
+   "entities": [
+    [
+     "minecraft:sheep",
+     8
+    ]
+   ],
    "expect": {
     "minecraft:white_wool": 6
    },
@@ -394,6 +394,156 @@
    "spawns": [],
    "ticks": 5000
   },
+  "decorations/cropfarms/autococoa.blueprint": {
+   "blocks": [],
+   "blocks_min": 0,
+   "dimension": null,
+   "entities": [],
+   "expect": {
+    "minecraft:cocoa_beans": 30
+   },
+   "inputs": {
+    "-1,2,11": [
+     [
+      "minecraft:cocoa_beans",
+      16
+     ]
+    ],
+    "-1,2,7": [
+     [
+      "minecraft:cocoa_beans",
+      16
+     ]
+    ],
+    "-2,2,11": [
+     [
+      "minecraft:cocoa_beans",
+      16
+     ]
+    ],
+    "-2,2,7": [
+     [
+      "minecraft:cocoa_beans",
+      16
+     ]
+    ],
+    "-3,2,11": [
+     [
+      "minecraft:cocoa_beans",
+      16
+     ]
+    ],
+    "-3,2,7": [
+     [
+      "minecraft:cocoa_beans",
+      16
+     ]
+    ],
+    "0,2,11": [
+     [
+      "minecraft:cocoa_beans",
+      16
+     ]
+    ],
+    "0,2,7": [
+     [
+      "minecraft:cocoa_beans",
+      16
+     ]
+    ],
+    "1,2,11": [
+     [
+      "minecraft:cocoa_beans",
+      16
+     ]
+    ],
+    "1,2,7": [
+     [
+      "minecraft:cocoa_beans",
+      16
+     ]
+    ],
+    "2,2,11": [
+     [
+      "minecraft:cocoa_beans",
+      16
+     ]
+    ],
+    "2,2,7": [
+     [
+      "minecraft:cocoa_beans",
+      16
+     ]
+    ],
+    "3,2,11": [
+     [
+      "minecraft:cocoa_beans",
+      16
+     ]
+    ],
+    "3,2,7": [
+     [
+      "minecraft:cocoa_beans",
+      16
+     ]
+    ]
+   },
+   "mine": [],
+   "outputs": [
+    "5,1,10"
+   ],
+   "presses": [
+    [
+     5,
+     2,
+     12
+    ]
+   ],
+   "spawns": [],
+   "ticks": 7000
+  },
+  "decorations/cropfarms/autotrees.blueprint": {
+   "blocks": [],
+   "blocks_min": 0,
+   "dimension": null,
+   "entities": [],
+   "expect": {
+    "minecraft:birch_log": 15
+   },
+   "inputs": {
+    "-1,3,10": [
+     [
+      "minecraft:birch_sapling",
+      16
+     ],
+     [
+      "minecraft:bone_meal",
+      64
+     ],
+     [
+      "minecraft:bone_meal",
+      64
+     ],
+     [
+      "minecraft:bone_meal",
+      64
+     ]
+    ],
+    "-3,3,4": [
+     [
+      "minecraft:cobblestone",
+      1
+     ]
+    ]
+   },
+   "mine": [],
+   "outputs": [
+    "5,1,11"
+   ],
+   "presses": [],
+   "spawns": [],
+   "ticks": 5000
+  },
   "decorations/resourcefarms/autobasalt.blueprint": {
    "blocks": [],
    "blocks_min": 0,
@@ -439,6 +589,79 @@
     ]
    ],
    "ticks": 2400
+  },
+  "decorations/resourcefarms/autoclay.blueprint": {
+   "blocks": [
+    [
+     -5,
+     3,
+     8,
+     "quark:iron_rod"
+    ],
+    [
+     -1,
+     3,
+     8,
+     "quark:iron_rod"
+    ],
+    [
+     3,
+     3,
+     8,
+     "quark:iron_rod"
+    ],
+    [
+     7,
+     3,
+     8,
+     "quark:iron_rod"
+    ],
+    [
+     -6,
+     3,
+     8,
+     "quark:iron_rod"
+    ],
+    [
+     -2,
+     3,
+     8,
+     "quark:iron_rod"
+    ],
+    [
+     2,
+     3,
+     8,
+     "quark:iron_rod"
+    ],
+    [
+     6,
+     3,
+     8,
+     "quark:iron_rod"
+    ]
+   ],
+   "blocks_min": 0,
+   "dimension": null,
+   "entities": [],
+   "expect": {
+    "minecraft:clay_ball": 32
+   },
+   "inputs": {
+    "10,5,10": [
+     [
+      "minecraft:mud",
+      64
+     ]
+    ]
+   },
+   "mine": [],
+   "outputs": [
+    "-9,0,5"
+   ],
+   "presses": [],
+   "spawns": [],
+   "ticks": 6000
   },
   "decorations/resourcefarms/autocobble.blueprint": {
    "blocks": [],
