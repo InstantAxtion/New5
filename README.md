@@ -67,6 +67,22 @@ pack's own roofs and materials.)
 table and upgrades independently. Designed per pack (glass workshop / plaster-and-timber carpentry house / timber
 barn workshop).
 
+## Farmworks Quark, farm guides and the trading hall (1.33.0)
+- **Farmworks Quark**: a new style pack with 13 farms that need the Quark mod (4.1, 1.21.1). It has its own
+  storage hub plus these farms:
+  - **Animals:** Auto Cows, Auto Pigs, Auto Chickens and Auto Sheep. Feeding troughs make them breed by themselves.
+  - **Blocks:** Auto Cobblestone, Auto Stone, Auto Basalt, Auto Concrete and Auto Clay. Iron rods break each block.
+  - **Crops:** Auto Trees (birch), Auto Cocoa, Auto Chorus (End) and Auto Crops (wheat, carrots and potatoes).
+    Dispensers replant them.
+  The normal Farmworks farms are still there, and none of them needs Quark.
+- **Every Farmworks farm** now has an entrance board (what to bring, setup and output), labels on its parts and a
+  guide book on a lectern.
+- **Cow Breeder rebuilt:** calves drop through open trapdoors into a water stream that carries them into low kill
+  cells, where they die when they grow up. Tested with newborn calves only.
+- **Chorus farm:** harvests when you press a button instead of on a timer, so young flowers are no longer cut. It
+  comes with grown starter plants.
+- **Villager trading hall** (Decorations > trading): trading stalls with a villager lift, loading and a curing cell.
+
 ## No sickness (1.32.0)
 Citizens never get sick: MineColonies' diseases (influenza, measles, smallpox) can't be caught, and citizens who are
 already sick in an existing world are cured. Server config `citizens.noSickness` (on by default) turns it back on.
